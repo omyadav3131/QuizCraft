@@ -1047,14 +1047,14 @@ nav::before {
 
 .auth-page-container {
     width: 100%;
-    min-height: calc(100vh - 80px);  /* navbar ke niche full height */
+    min-height: calc(100vh - 80px);  /* full height below navbar */
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     padding: 20px;
 }
 
-/* row ko center me rakhne ke liye */
+/* center the row horizontally */
 .auth-page-container .row {
     width: 100%;
     max-width: 1100px;
@@ -1099,14 +1099,14 @@ body {
 
 .auth-page-container {
     width: 100%;
-    min-height: calc(100vh - 80px);  /* navbar ke niche full height */
+    min-height: calc(100vh - 80px);  /* full height below navbar */
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     padding: 20px;
 }
 
-/* row ko center me rakhne ke liye */
+/* center the row horizontally */
 .auth-page-container .row {
     width: 100%;
     max-width: 1100px;

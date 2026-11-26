@@ -130,7 +130,7 @@
 /* Force proper width + stop clipping text for the date range dropdown */
 .date-filter-select {
     width: auto !important;
-    min-width: 130px !important;   /* badha sakta hai 150–160 bhi */
+    min-width: 130px !important;   /* can be increased to 150-160 if needed */
     max-width: none !important;
     display: inline-block !important;
 
@@ -138,7 +138,7 @@
     overflow: visible !important;
     text-overflow: clip !important;
 
-    flex-shrink: 0 !important;     /* agar parent flex hai to shrink mat ho */
+    flex-shrink: 0 !important;     /* prevent shrinking inside a flex parent */
 }
 
 /* ==================== PROFESSIONAL LOGIN PAGE ==================== */
