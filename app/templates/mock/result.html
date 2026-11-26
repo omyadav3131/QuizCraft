@@ -1,529 +1,576 @@
-{% extends 'base.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Assessment Scorecard & Solutions — {{ test.title }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        @layer base {
+            html, body { margin: 0; padding: 0; }
+            body { overscroll-behavior: none; }
+        }
+        ::-webkit-scrollbar { display: none; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="tailwind-config">
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "secondary": "#006591",
+                    "primary": "#3525cd",
+                    "surface-card": "#FFFFFF",
+                    "on-tertiary": "#ffffff",
+                    "primary-container": "#4f46e5",
+                    "on-primary-container": "#dad7ff",
+                    "exam-not-answered": "#EF4444",
+                    "surface-bright": "#f8f9ff",
+                    "surface": "#f8f9ff",
+                    "surface-tint": "#4d44e3",
+                    "exam-not-visited": "#CBD5E1",
+                    "text-muted": "#94A3B8",
+                    "surface-variant": "#d3e4fe",
+                    "primary-tint": "#EEF2FF",
+                    "secondary-container": "#39b8fd",
+                    "surface-container": "#e5eeff",
+                    "tertiary": "#571ac0",
+                    "text-primary": "#0F172A",
+                    "status-danger": "#EF4444",
+                    "primary-hover": "#4338CA",
+                    "status-warning": "#F59E0B",
+                    "status-success": "#10B981",
+                    "surface-canvas": "#F8FAFC",
+                    "text-secondary": "#475569",
+                    "surface-container-low": "#eff4ff",
+                    "exam-marked-review": "#8B5CF6",
+                    "border-subtle": "#E2E8F0",
+                    "border-strong": "#CBD5E1",
+                    "exam-answered": "#10B981",
+                    "on-primary": "#ffffff",
+                    "surface-container-high": "#dce9ff",
+                    "status-info": "#0EA5E9",
+                    "background": "#f8f9ff"
+                },
+                borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+                fontFamily: {
+                    "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
+                    "headline-xl": ["Plus Jakarta Sans", "sans-serif"],
+                    "code-md": ["JetBrains Mono", "monospace"],
+                    "body-lg": ["Inter", "sans-serif"],
+                    "label-md": ["Inter", "sans-serif"],
+                    "body-sm": ["Inter", "sans-serif"],
+                    "headline-sm": ["Plus Jakarta Sans", "sans-serif"],
+                    "timer-display": ["JetBrains Mono", "monospace"],
+                    "headline-md": ["Plus Jakarta Sans", "sans-serif"],
+                    "body-md": ["Inter", "sans-serif"],
+                    "label-lg": ["Inter", "sans-serif"]
+                }
+            }
+        }
+    };
+    </script>
+</head>
+<body class="bg-surface-canvas font-body-md text-text-primary antialiased min-h-screen flex flex-col">
 
-{% block content %}
-<style>
-    /* Scannable Compact Result Styles */
-    .result-metric-card {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .result-metric-card:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    }
-    .metric-label {
-        font-size: 0.75rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
-        margin-bottom: 4px;
-    }
-    .metric-value {
-        font-size: 1.6rem;
-        font-weight: 800;
-        line-height: 1.1;
-    }
-    .section-stat-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        height: 100%;
-    }
-    .question-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        margin-bottom: 12px;
-        padding: 14px 16px;
-        transition: border-color 0.15s ease;
-    }
-    .question-card:hover {
-        border-color: #cbd5e1;
-    }
-    .filter-chip-group {
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        gap: 6px;
-        padding-bottom: 4px;
-        -webkit-overflow-scrolling: touch;
-    }
-    .filter-chip {
-        font-size: 0.82rem;
-        font-weight: 600;
-        padding: 5px 12px;
-        border-radius: 20px;
-        white-space: nowrap;
-        cursor: pointer;
-        border: 1px solid #cbd5e1;
-        background: #ffffff;
-        color: #475569;
-        transition: all 0.15s ease;
-    }
-    .filter-chip:hover {
-        background: #f1f5f9;
-        color: #1e293b;
-    }
-    .filter-chip.active {
-        background: #2563eb;
-        border-color: #2563eb;
-        color: #ffffff;
-    }
-    .ans-box {
-        border-radius: 6px;
-        padding: 8px 12px;
-        font-size: 0.88rem;
-        min-height: 40px;
-        word-break: break-word;
-    }
-    .ans-box-correct {
-        background: #ecfdf5;
-        border: 1px solid #a7f3d0;
-        color: #065f46;
-        font-weight: 600;
-    }
-    .ans-box-wrong {
-        background: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #991b1b;
-        font-weight: 600;
-    }
-    .ans-box-unattempted {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        color: #64748b;
-        font-style: italic;
-    }
-
-    /* Print Optimization */
-    @media print {
-        header, nav, footer, .navbar, .btn, .filter-chip-group, #sectionFilter, .no-print, .modal {
-            display: none !important;
-        }
-        .container {
-            max-width: 100% !important;
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-        .collapse {
-            display: block !important;
-            height: auto !important;
-            visibility: visible !important;
-        }
-        .question-card, .section-stat-card, .result-metric-card {
-            border: 1px solid #cbd5e1 !important;
-            box-shadow: none !important;
-            page-break-inside: avoid;
-            break-inside: avoid;
-            margin-bottom: 10px !important;
-            padding: 10px !important;
-        }
-        body {
-            background: #ffffff !important;
-            color: #000000 !important;
-            font-size: 11pt;
-        }
-    }
-</style>
-
-<div class="container py-3 py-md-4" style="max-width: 980px;">
-    <!-- Breadcrumb & Header Action -->
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb bg-transparent p-0 mb-1 small">
-                <li class="breadcrumb-item"><a href="{{ url_for('mock.test_list') }}">Placement Mocks</a></li>
-                <li class="breadcrumb-item active" aria-current="page">{{ test.company_name }} Scorecard</li>
-            </ol>
-        </nav>
-        <div class="no-print">
-            <button onclick="window.print()" class="btn btn-sm btn-outline-secondary mr-2" title="Print or save as PDF">
-                <i class="fas fa-print mr-1"></i> Print / PDF
-            </button>
-            <a href="{{ url_for('mock.test_list') }}" class="btn btn-sm btn-outline-primary">
-                <i class="fas fa-arrow-left mr-1"></i> All Mocks
-            </a>
-        </div>
-    </div>
-
-    <!-- Main Card -->
-    <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
-        <!-- Header Banner with Status Chip -->
-        <div class="card-header bg-white border-bottom p-3 p-md-4">
-            <div class="d-flex justify-content-between align-items-start flex-wrap">
-                <div class="pr-2 mb-2 mb-sm-0">
-                    <span class="badge badge-pill badge-primary px-3 py-1 mb-2 font-weight-bold" style="font-size: 0.78rem;">
-                        <i class="fas fa-building mr-1"></i> {{ test.company_name }} PLACEMENT MOCK
+    <!-- Top Sticky Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-surface-card/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-border-subtle">
+        <div class="h-20 w-full px-6 md:px-8 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-8">
+                <a href="{{ url_for('home') }}" class="flex items-center gap-2 text-decoration-none">
+                    <span class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        <span class="material-symbols-outlined text-[22px]">psychology</span>
                     </span>
-                    <h1 class="h4 font-weight-bold text-dark mb-1">{{ test.title }}</h1>
-                    <div class="small text-muted">
-                        <span><i class="far fa-calendar-alt mr-1"></i> Submitted: {{ (submitted_at_ist or attempt.submitted_at)|to_ist('%d %b %Y, %I:%M %p') }} IST</span>
-                        {% if started_at_ist or attempt.started_at %}
-                        <span class="mx-2">&bull;</span>
-                        <span><i class="far fa-clock mr-1"></i> Started: {{ (started_at_ist or attempt.started_at)|to_ist('%I:%M %p') }} IST</span>
-                        {% endif %}
+                    <span class="font-headline-sm text-text-primary tracking-tight font-bold">QuizCraft</span>
+                </a>
+                <nav class="hidden xl:flex items-center gap-2">
+                    <a href="{{ url_for('mock.test_list') }}" class="bg-primary-tint text-primary font-bold rounded-lg px-4 py-2 transition-colors">
+                        Placement Mocks
+                    </a>
+                    <a href="{{ url_for('quiz.select') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        Practice Quizzes
+                    </a>
+                    <a href="{{ url_for('competition.competition_menu') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        1v1 Battles
+                    </a>
+                    <a href="{{ url_for('quiz.leaderboard') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        Leaderboard
+                    </a>
+                    <a href="{{ url_for('quiz.performance_dashboard') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        My Analytics
+                    </a>
+                </nav>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{{ url_for('mock.test_list') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface text-text-secondary hover:text-text-primary border border-border-subtle text-sm font-semibold transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+                    Mocks Catalog
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Scorecard Canvas -->
+    <main class="w-full pt-20 flex-1 bg-surface-canvas">
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+        <div class="max-w-7xl mx-auto px-6 md:px-8 pt-4">
+            {% for message in messages %}
+            <div class="p-3 bg-blue-50 border border-blue-200 text-primary rounded-xl flex items-center gap-2 font-semibold text-xs shadow-sm mb-2">
+                <span class="material-symbols-outlined text-[18px]">info</span>
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+        <div class="max-w-7xl mx-auto px-6 md:px-8 py-8 flex flex-col gap-6">
+
+            <!-- Top Status Banner -->
+            <section class="w-full bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-center gap-4 flex-wrap sm:flex-nowrap">
+                    <div class="w-12 h-12 rounded-xl {% if attempt.status == 'completed' %}bg-status-success/10 text-status-success{% elif attempt.status == 'timed_out' %}bg-status-warning/10 text-status-warning{% else %}bg-status-danger/10 text-status-danger{% endif %} flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">
+                            {% if attempt.status == 'completed' %}verified{% elif attempt.status == 'timed_out' %}alarm_on{% else %}gavel{% endif %}
+                        </span>
+                    </div>
+                    <div class="flex flex-col min-w-0">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <span class="font-headline-sm text-lg md:text-xl font-bold text-text-primary tracking-tight">{{ test.title }}</span>
+                            {% if attempt.status == 'completed' %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-status-success font-label-md text-xs uppercase tracking-wider font-semibold border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>
+                                Attempt Completed Successfully
+                            </span>
+                            {% elif attempt.status == 'timed_out' %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-50 text-status-warning font-label-md text-xs uppercase tracking-wider font-semibold border border-amber-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-status-warning"></span>
+                                Auto-submitted when time ended
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-rose-50 text-status-danger font-label-md text-xs uppercase tracking-wider font-semibold border border-rose-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-status-danger"></span>
+                                Auto-Submitted: 3 Violations
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center gap-3 mt-1 text-text-muted font-body-sm text-xs flex-wrap">
+                            <span>Attempt ID: <span class="font-code-md text-text-secondary font-bold">#{{ attempt.id }}</span></span>
+                            <span>•</span>
+                            <span class="inline-flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[15px]">schedule</span>
+                                Submitted: {{ submitted_at_ist }}
+                            </span>
+                            <span>•</span>
+                            <span class="text-status-success font-medium">Zero Negative Marking</span>
+                        </div>
                     </div>
                 </div>
-                <div>
-                    {% if attempt.status == 'timed_out' %}
-                    <span class="badge badge-warning px-3 py-2 font-weight-bold text-dark shadow-sm" style="font-size: 0.88rem; border-radius: 20px;">
-                        <i class="fas fa-clock mr-1"></i> Auto-submitted: time ended
-                    </span>
-                    {% elif attempt.status == 'disqualified' %}
-                    <span class="badge badge-danger px-3 py-2 font-weight-bold shadow-sm" style="font-size: 0.88rem; border-radius: 20px;">
-                        <i class="fas fa-shield-alt mr-1"></i> Auto-submitted: violations
-                    </span>
-                    {% else %}
-                    <span class="badge badge-success px-3 py-2 font-weight-bold shadow-sm" style="font-size: 0.88rem; border-radius: 20px;">
-                        <i class="fas fa-check-circle mr-1"></i> Completed
-                    </span>
+                <div class="flex items-center gap-3 shrink-0">
+                    {% if test.allow_multiple_attempts %}
+                    <a href="{{ url_for('mock.instructions', test_id=test.id) }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-label-lg text-sm font-bold transition-all shadow-sm">
+                        <span class="material-symbols-outlined text-[18px]">replay</span>
+                        Retake Test
+                    </a>
                     {% endif %}
                 </div>
-            </div>
+            </section>
 
-            {% if attempt.status == 'disqualified' %}
-            <div class="alert alert-danger py-2 px-3 mt-3 mb-0 small font-weight-bold" style="border-radius: 8px;">
-                <i class="fas fa-exclamation-triangle mr-2"></i> Auto-submitted due to 3 discipline violations (loss of focus / tab switches / fullscreen exit). Score is evaluated from all answers saved prior to disqualification.
-            </div>
-            {% elif attempt.status == 'timed_out' %}
-            <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small font-weight-bold text-dark" style="border-radius: 8px;">
-                <i class="fas fa-clock mr-2"></i> Auto-submitted when time ended. Examination time expired. Score is evaluated from all answers saved prior to the deadline.
-            </div>
-            {% endif %}
-        </div>
+            <!-- Performance Overview Bento Grid -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- Big Circular Score Donut & Overall Standing (5 Cols) -->
+                {% set score_pct = ((attempt.score / (attempt.total_marks or 1)) * 100)|round(1) %}
+                {% set stroke_offset = (414.7 * (1.0 - (attempt.score / (attempt.total_marks or 1))))|round(1) %}
+                <div class="lg:col-span-5 bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle flex flex-col justify-between">
+                    <div class="flex items-center justify-between pb-2">
+                        <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Consolidated Performance</span>
+                        <span class="inline-flex items-center gap-1 font-label-md text-xs text-status-success bg-status-success/10 px-2.5 py-0.5 rounded-full font-medium">
+                            <span class="material-symbols-outlined text-[15px]">trending_up</span> Evaluated
+                        </span>
+                    </div>
 
-        <div class="card-body p-3 p-md-4">
-            <!-- 1. One Compact Summary Row: Score, Percentage, Accuracy, Time -->
-            {% set pct = ((attempt.score / attempt.total_marks * 100)|round(1)) if attempt.total_marks > 0 else 0 %}
-            <div class="row no-gutters mx-n1 mb-4">
-                <div class="col-6 col-md-3 px-1 mb-2 mb-md-0">
-                    <div class="result-metric-card text-center">
-                        <div class="metric-label">Total Score</div>
-                        <div class="metric-value text-primary">
-                            {{ attempt.score }}<span style="font-size: 0.95rem; font-weight: 600; color: #64748b;"> / {{ attempt.total_marks }}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3 px-1 mb-2 mb-md-0">
-                    <div class="result-metric-card text-center">
-                        <div class="metric-label">Percentage</div>
-                        <div class="metric-value text-dark">{{ pct }}%</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3 px-1">
-                    <div class="result-metric-card text-center">
-                        <div class="metric-label">Accuracy</div>
-                        <div class="metric-value text-success">{{ overall_accuracy }}%</div>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3 px-1">
-                    <div class="result-metric-card text-center">
-                        <div class="metric-label">Time Taken</div>
-                        <div class="metric-value text-dark" style="font-size: 1.35rem; padding-top: 2px;">
-                            {{ (total_time_spent // 60) }}m {{ (total_time_spent % 60) }}s
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2. Section Performance as Small Cards with Progress Bar -->
-            <div class="mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h6 class="font-weight-bold text-dark mb-0" style="font-size: 0.92rem;">
-                        <i class="fas fa-chart-pie text-primary mr-1"></i> Section Performance Breakdown
-                    </h6>
-                    <span class="small text-muted">{{ section_stats|length }} Sections</span>
-                </div>
-                <div class="row">
-                    {% for sec_stat in section_stats %}
-                    {% set sec_pct = ((sec_stat.score / sec_stat.total_marks * 100)|round(1)) if sec_stat.total_marks > 0 else 0 %}
-                    <div class="col-12 col-md-4 mb-2 mb-md-0">
-                        <div class="section-stat-card">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <strong class="text-dark small text-truncate" title="{{ sec_stat.section.name }}">{{ sec_stat.section.name }}</strong>
-                                <span class="badge badge-light border text-primary font-weight-bold">
-                                    {{ sec_stat.score }}/{{ sec_stat.total_marks }}
+                    <!-- Circular Donut Chart -->
+                    <div class="flex flex-col sm:flex-row items-center justify-around gap-6 my-4">
+                        <div class="relative w-40 h-40 shrink-0 flex items-center justify-center">
+                            <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 160 160">
+                                <circle cx="80" cy="80" fill="transparent" r="66" stroke="#E2E8F0" stroke-width="14"></circle>
+                                <circle class="transition-all duration-1000 ease-out" cx="80" cy="80" fill="transparent" r="66" stroke="#4F46E5" stroke-dasharray="414.7" stroke-dashoffset="{{ stroke_offset }}" stroke-linecap="round" stroke-width="14"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span class="font-headline-xl text-3xl font-bold text-text-primary tracking-tight">
+                                    {{ attempt.score }}<span class="text-text-muted text-lg font-normal">/{{ attempt.total_marks }}</span>
                                 </span>
+                                <span class="font-label-md text-xs text-primary font-bold">{{ score_pct }}% Overall</span>
                             </div>
-                            <div class="progress mb-2" style="height: 6px; background-color: #f1f5f9; border-radius: 4px;">
-                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ sec_pct }}%;" aria-valuenow="{{ sec_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+
+                        <!-- Standing & Metrics -->
+                        <div class="flex flex-col gap-3 w-full sm:w-auto">
+                            <div class="p-3 bg-surface-bright rounded-lg border border-border-subtle flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-full bg-primary-tint flex items-center justify-center text-primary shrink-0">
+                                    <span class="material-symbols-outlined text-[20px]">military_tech</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="font-body-sm text-xs text-text-muted">Total Score</span>
+                                    <span class="font-headline-sm text-sm font-bold text-text-primary">{{ attempt.score }} Marks</span>
+                                </div>
                             </div>
-                            <div class="d-flex justify-content-between text-muted" style="font-size: 0.78rem;">
-                                <span>Attempted: <strong>{{ sec_stat.answered }}/{{ sec_stat.total_questions }}</strong></span>
-                                <span>Accuracy: <strong class="text-success">{{ sec_stat.accuracy }}%</strong></span>
-                                <span>Time: <strong>{{ (sec_stat.time_spent // 60) }}m</strong></span>
+                            <div class="p-3 bg-surface-bright rounded-lg border border-border-subtle flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-full bg-secondary/10 flex items-center justify-center text-secondary shrink-0">
+                                    <span class="material-symbols-outlined text-[20px]">auto_graph</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="font-body-sm text-xs text-text-muted">Accuracy</span>
+                                    <span class="font-headline-sm text-sm font-bold text-text-primary">{{ overall_accuracy }}%</span>
+                                </div>
                             </div>
                         </div>
                     </div>
+
+                    <div class="pt-3 bg-surface-container-low p-3 rounded-lg flex items-center justify-between border border-border-subtle">
+                        <div class="flex items-center gap-2">
+                            <span class="material-symbols-outlined text-primary text-[20px]">stars</span>
+                            <span class="font-label-lg text-xs font-semibold text-text-primary">Recruitment Benchmark</span>
+                        </div>
+                        <span class="font-label-md text-xs bg-primary text-white px-2.5 py-0.5 rounded-full font-bold">
+                            {% if score_pct >= 70 %}QUALIFIED{% elif score_pct >= 50 %}COMPETITIVE{% else %}NEEDS REVIEW{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 4 Key KPI Metric Cards (7 Cols Grid) -->
+                {% set total_qs_all = namespace(value=0) %}
+                {% set total_answered_all = namespace(value=0) %}
+                {% set total_correct_all = namespace(value=0) %}
+                {% for s in section_stats %}
+                    {% set total_qs_all.value = total_qs_all.value + s.total_questions %}
+                    {% set total_answered_all.value = total_answered_all.value + s.answered %}
+                    {% set total_correct_all.value = total_correct_all.value + s.correct %}
+                {% endfor %}
+
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- KPI 1: Time Taken -->
+                    <div class="bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Time Efficiency</span>
+                            <div class="w-8 h-8 rounded-lg bg-surface-bright flex items-center justify-center text-text-secondary border border-border-subtle">
+                                <span class="material-symbols-outlined text-[18px]">timer</span>
+                            </div>
+                        </div>
+                        <div class="my-2">
+                            <div class="font-timer-display text-2xl font-bold text-text-primary">{{ (total_time_spent // 60) }}m {{ (total_time_spent % 60) }}s</div>
+                            <div class="font-body-sm text-xs text-text-muted mt-0.5">Allocated: {{ test.duration_minutes }}m 00s</div>
+                        </div>
+                        <div class="w-full bg-surface-bright rounded-full h-2 overflow-hidden mt-1 border border-border-subtle">
+                            <div class="bg-primary-container h-full rounded-full" style="width: {{ [((total_time_spent / ((test.duration_minutes * 60) or 1)) * 100)|round, 100]|min }}%;"></div>
+                        </div>
+                        <span class="font-label-md text-xs text-text-secondary mt-2">
+                            Avg {{ (total_time_spent / (total_answered_all.value or 1))|round|int }}s per question
+                        </span>
+                    </div>
+
+                    <!-- KPI 2: Attempt Coverage -->
+                    <div class="bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Attempt Coverage</span>
+                            <div class="w-8 h-8 rounded-lg bg-surface-bright flex items-center justify-center text-text-secondary border border-border-subtle">
+                                <span class="material-symbols-outlined text-[18px]">checklist</span>
+                            </div>
+                        </div>
+                        <div class="my-2">
+                            <div class="font-headline-lg text-2xl font-bold text-text-primary">{{ total_answered_all.value }} <span class="text-text-muted font-normal text-sm">/ {{ total_qs_all.value }} Qs</span></div>
+                            <div class="font-body-sm text-xs text-status-success font-medium mt-0.5">
+                                {{ ((total_answered_all.value / (total_qs_all.value or 1)) * 100)|round(1) }}% Completion Rate
+                            </div>
+                        </div>
+                        <div class="w-full bg-surface-bright rounded-full h-2 overflow-hidden mt-1 border border-border-subtle">
+                            <div class="bg-status-success h-full rounded-full" style="width: {{ ((total_answered_all.value / (total_qs_all.value or 1)) * 100)|round }}%;"></div>
+                        </div>
+                        <span class="font-label-md text-xs text-text-secondary mt-2">
+                            {{ total_qs_all.value - total_answered_all.value }} unattempted questions
+                        </span>
+                    </div>
+
+                    <!-- KPI 3: Accuracy Breakdown -->
+                    <div class="bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Net Precision</span>
+                            <div class="w-8 h-8 rounded-lg bg-surface-bright flex items-center justify-center text-text-secondary border border-border-subtle">
+                                <span class="material-symbols-outlined text-[18px]">gps_fixed</span>
+                            </div>
+                        </div>
+                        <div class="my-2">
+                            <div class="font-headline-lg text-2xl font-bold text-text-primary">{{ overall_accuracy }}% <span class="text-text-muted font-normal text-sm">Accuracy</span></div>
+                            <div class="font-body-sm text-xs text-text-secondary mt-0.5">
+                                {{ total_correct_all.value }} Correct • {{ total_answered_all.value - total_correct_all.value }} Incorrect
+                            </div>
+                        </div>
+                        <div class="w-full bg-surface-bright rounded-full h-2 flex overflow-hidden mt-1 border border-border-subtle">
+                            <div class="bg-status-success h-full" style="width: {{ overall_accuracy }}%;"></div>
+                            <div class="bg-status-danger h-full" style="width: {{ 100 - overall_accuracy }}%;"></div>
+                        </div>
+                        <div class="flex items-center justify-between font-label-md text-xs mt-2 text-text-muted">
+                            <span class="inline-flex items-center gap-1 text-status-success font-medium"><span class="w-1.5 h-1.5 rounded-full bg-status-success"></span> {{ total_correct_all.value }} Correct</span>
+                            <span class="inline-flex items-center gap-1 text-status-danger font-medium"><span class="w-1.5 h-1.5 rounded-full bg-status-danger"></span> {{ total_answered_all.value - total_correct_all.value }} Wrong</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI 4: Proctoring Audit -->
+                    <div class="bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Integrity Protocol</span>
+                            <div class="w-8 h-8 rounded-lg bg-status-success/10 flex items-center justify-center text-status-success">
+                                <span class="material-symbols-outlined text-[18px]">shield</span>
+                            </div>
+                        </div>
+                        <div class="my-2">
+                            <div class="font-headline-lg text-2xl font-bold {% if (attempt.violation_count or 0) == 0 %}text-status-success{% else %}text-status-warning{% endif %}">
+                                {{ attempt.violation_count or 0 }} Violations
+                            </div>
+                            <div class="font-body-sm text-xs text-text-secondary mt-0.5">
+                                {% if (attempt.violation_count or 0) == 0 %}Clean Discipline Audit Pass{% else %}{{ attempt.violation_count }} flags recorded{% endif %}
+                            </div>
+                        </div>
+                        <div class="w-full bg-surface-bright rounded-full h-2 overflow-hidden mt-1 border border-border-subtle">
+                            <div class="{% if (attempt.violation_count or 0) == 0 %}bg-status-success{% else %}bg-status-warning{% endif %} h-full rounded-full" style="width: {{ [((attempt.violation_count or 0) / 3 * 100)|round, 100]|min }}%;"></div>
+                        </div>
+                        <span class="font-label-md text-xs text-text-muted mt-2">Max allowed threshold: 3</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section-wise Detailed Breakdown Table -->
+            <section class="w-full bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2">
+                    <div>
+                        <h2 class="font-headline-md text-lg font-bold text-text-primary tracking-tight">Sectional Competency Matrix</h2>
+                        <p class="font-body-sm text-xs text-text-muted">Sectional breakdown and accuracy distribution across exam components</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="bg-surface-bright text-text-secondary font-label-md text-xs uppercase tracking-wider border-b border-border-subtle">
+                                <th class="py-3 px-4 rounded-l-lg">Section Name</th>
+                                <th class="py-3 px-3 text-center">Total Qs</th>
+                                <th class="py-3 px-3 text-center">Attempted</th>
+                                <th class="py-3 px-3 text-center text-status-success">Correct</th>
+                                <th class="py-3 px-3 text-center text-status-danger">Incorrect</th>
+                                <th class="py-3 px-4 text-right">Marks Earned</th>
+                                <th class="py-3 px-4 text-center">Accuracy %</th>
+                                <th class="py-3 px-4 rounded-r-lg text-right">Time Spent</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border-subtle font-body-md text-sm text-text-primary">
+                            {% for sec_item in section_stats %}
+                            <tr class="hover:bg-surface-bright/70 transition-colors">
+                                <td class="py-3 px-4 font-semibold flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+                                    {{ sec_item.section.name }}
+                                </td>
+                                <td class="py-3 px-3 text-center font-code-md text-xs">{{ sec_item.total_questions }}</td>
+                                <td class="py-3 px-3 text-center font-code-md text-xs">{{ sec_item.answered }}</td>
+                                <td class="py-3 px-3 text-center font-code-md text-xs font-bold text-status-success">{{ sec_item.correct }}</td>
+                                <td class="py-3 px-3 text-center font-code-md text-xs text-status-danger">{{ sec_item.answered - sec_item.correct }}</td>
+                                <td class="py-3 px-4 text-right font-code-md text-xs font-bold text-text-primary">{{ sec_item.score }} / {{ sec_item.total_marks }}</td>
+                                <td class="py-3 px-4 text-center">
+                                    <div class="inline-flex items-center gap-2">
+                                        <div class="w-16 bg-surface-container-high rounded-full h-1.5 overflow-hidden hidden sm:block">
+                                            <div class="bg-primary h-full rounded-full" style="width: {{ sec_item.accuracy }}%;"></div>
+                                        </div>
+                                        <span class="font-code-md text-xs font-medium">{{ sec_item.accuracy }}%</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-4 text-right font-code-md text-xs text-text-muted">
+                                    {{ (sec_item.time_spent // 60) }}m {{ (sec_item.time_spent % 60) }}s
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Detailed Solutions & Explanations Interactive Reviewer -->
+            <section class="w-full bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle flex flex-col gap-6">
+                <!-- Filter Tabs & Header -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
+                    <div>
+                        <h2 class="font-headline-md text-lg font-bold text-text-primary tracking-tight">Step-by-Step Solution Audit</h2>
+                        <p class="font-body-sm text-xs text-text-muted">Review question formulations, your chosen responses, and detailed explanations</p>
+                    </div>
+                    <!-- Interactive Filters -->
+                    <div class="flex items-center gap-1 p-1 bg-surface-bright rounded-lg overflow-x-auto border border-border-subtle" id="solution-filter-bar">
+                        <button class="px-4 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all bg-white text-primary shadow-sm" id="btn-filter-all" onclick="filterSolutions('all')" type="button">
+                            Show All ({{ total_qs_all.value }})
+                        </button>
+                        <button class="px-4 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all text-text-secondary hover:text-text-primary" id="btn-filter-incorrect" onclick="filterSolutions('incorrect')" type="button">
+                            Incorrect Only
+                        </button>
+                        <button class="px-4 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all text-text-secondary hover:text-text-primary" id="btn-filter-correct" onclick="filterSolutions('correct')" type="button">
+                            Correct Only
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Questions List -->
+                {% set q_counter = namespace(value=0) %}
+                <div class="flex flex-col gap-6" id="solutionsContainer">
+                    {% for sec_item in section_stats %}
+                        {% for q_detail in sec_item.questions_detail %}
+                        {% set q_counter.value = q_counter.value + 1 %}
+                        {% set q = q_detail.question %}
+                        {% set is_correct = q_detail.is_correct %}
+                        {% set user_choice = q_detail.user_choice %}
+
+                        <article class="solution-card bg-surface-bright rounded-xl p-6 flex flex-col gap-4 shadow-sm border border-border-subtle" data-status="{% if is_correct %}correct{% elif user_choice is not none %}incorrect{% else %}unanswered{% endif %}">
+                            <!-- Card Header -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 bg-white p-3 rounded-lg border border-border-subtle">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-headline-sm text-sm font-bold text-text-primary">Question {{ q_counter.value }}</span>
+                                    <span class="text-text-muted">•</span>
+                                    <span class="font-label-lg text-xs text-secondary font-medium">{{ sec_item.section.name }}</span>
+                                    <span class="text-text-muted">•</span>
+                                    <span class="font-body-sm text-xs text-text-muted">+{{ q.marks or 1 }} Mark</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    {% if is_correct %}
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-status-success font-label-md text-xs font-semibold border border-emerald-200">
+                                        <span class="material-symbols-outlined text-[15px]">check_circle</span>
+                                        Correct (+{{ q.marks or 1 }})
+                                    </span>
+                                    {% elif user_choice is not none %}
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-rose-50 text-status-danger font-label-md text-xs font-semibold border border-rose-200">
+                                        <span class="material-symbols-outlined text-[15px]">cancel</span>
+                                        Incorrect (0 / {{ q.marks or 1 }})
+                                    </span>
+                                    {% else %}
+                                    <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface text-text-muted font-label-md text-xs font-semibold border border-border-subtle">
+                                        <span class="material-symbols-outlined text-[15px]">help_outline</span>
+                                        Not Attempted (0 Marks)
+                                    </span>
+                                    {% endif %}
+                                    <span class="px-2 py-0.5 rounded bg-surface font-label-md text-xs text-text-secondary border border-border-subtle">
+                                        Time: {{ q_detail.time_spent or 0 }}s
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Question Text -->
+                            <div class="text-base text-text-primary leading-relaxed font-medium">
+                                {{ q.text }}
+                            </div>
+
+                            <!-- Options 2x2 Grid -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {% for opt_num in [1, 2, 3, 4] %}
+                                {% set opt_text = q['option' ~ opt_num] %}
+                                {% set is_this_correct = (opt_num == q.correct_option) %}
+                                {% set is_this_chosen = (opt_num == user_choice) %}
+
+                                <div class="relative rounded-xl p-3 flex items-start gap-3 border transition-all {% if is_this_correct %}bg-emerald-50/60 border-status-success{% elif is_this_chosen and not is_this_correct %}bg-rose-50/60 border-status-danger{% else %}bg-white border-border-subtle opacity-80{% endif %}">
+                                    <div class="w-7 h-7 rounded-lg {% if is_this_correct %}bg-status-success text-white{% elif is_this_chosen and not is_this_correct %}bg-status-danger text-white{% else %}bg-surface text-text-secondary{% endif %} font-label-lg text-xs font-bold flex items-center justify-center shrink-0">
+                                        {{ ['A', 'B', 'C', 'D'][opt_num - 1] }}
+                                    </div>
+                                    <div class="flex flex-col min-w-0 flex-1">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-body-md text-sm text-text-primary font-medium">{{ opt_text }}</span>
+                                            {% if is_this_correct %}
+                                            <span class="inline-flex items-center gap-1 font-label-md text-xs text-status-success font-semibold shrink-0 ml-2">
+                                                <span class="material-symbols-outlined text-[15px]">check_circle</span> Correct
+                                            </span>
+                                            {% elif is_this_chosen %}
+                                            <span class="inline-flex items-center gap-1 font-label-md text-xs text-status-danger font-semibold shrink-0 ml-2">
+                                                <span class="material-symbols-outlined text-[15px]">close</span> Your Choice
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Explanation Box -->
+                            {% if q.explanation %}
+                            <div class="bg-surface-container-low rounded-xl p-4 flex flex-col gap-2 border border-border-subtle">
+                                <div class="flex items-center gap-2 text-primary font-bold text-sm">
+                                    <span class="material-symbols-outlined text-[20px]">lightbulb</span>
+                                    <span>Explanation &amp; Walkthrough</span>
+                                </div>
+                                <p class="text-sm text-text-secondary leading-relaxed m-0">
+                                    {{ q.explanation }}
+                                </p>
+                            </div>
+                            {% endif %}
+                        </article>
+                        {% endfor %}
                     {% endfor %}
                 </div>
-            </div>
+            </section>
 
-            <!-- 3. Discipline Summary in a Small Collapsible Block -->
-            {% set violations_list = violations_display if violations_display is defined else (attempt.violations or [])[:(attempt.violation_count or 0)] %}
-            <div class="card bg-light border mb-4" style="border-radius: 8px;">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap">
-                        <div class="d-flex align-items-center pr-2">
-                            <i class="fas fa-shield-alt text-primary mr-2" style="font-size: 1.15rem;"></i>
-                            <div>
-                                <span class="font-weight-bold text-dark small">Exam Discipline & Proctoring Summary:</span>
-                                {% if attempt.violation_count == 0 %}
-                                <span class="badge badge-success ml-2 font-weight-bold">
-                                    <i class="fas fa-check-circle mr-1"></i> Clean Session (0 violations)
-                                </span>
-                                {% else %}
-                                <span class="badge badge-danger ml-2 font-weight-bold">
-                                    <i class="fas fa-exclamation-triangle mr-1"></i> {{ attempt.violation_count }} violation event(s) recorded
-                                </span>
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% if violations_list %}
-                        <div class="mt-2 mt-sm-0 no-print">
-                            <button class="btn btn-sm btn-outline-secondary font-weight-bold py-1 px-2" type="button" data-toggle="collapse" data-target="#disciplineTimeline" aria-expanded="false" style="font-size: 0.8rem;">
-                                View Timeline <i class="fas fa-chevron-down ml-1"></i>
-                            </button>
-                        </div>
-                        {% endif %}
-                    </div>
-
-                    {% if violations_list %}
-                    <div class="collapse mt-3 pt-3 border-top" id="disciplineTimeline">
-                        <div class="table-responsive">
-                            <table class="table table-sm table-bordered bg-white mb-0 text-left" style="font-size: 0.82rem;">
-                                <thead class="thead-light">
-                                    <tr>
-                                        <th style="width: 40px;">#</th>
-                                        <th>Event Type</th>
-                                        <th>Timestamp (IST)</th>
-                                        <th>Action Taken</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for v in violations_list %}
-                                    <tr>
-                                        <td class="font-weight-bold text-muted text-center">{{ loop.index }}</td>
-                                        <td>
-                                            <span class="badge badge-warning text-dark font-weight-bold">
-                                                {{ v.violation_type|replace('_', ' ')|title }}
-                                            </span>
-                                        </td>
-                                        <td class="text-muted">{{ v.timestamp|to_ist('%d %b %Y, %I:%M:%S %p') }} IST</td>
-                                        <td>
-                                            {% if loop.index < 3 %}
-                                            <span class="text-warning font-weight-bold">Warning {{ loop.index }} of 3</span>
-                                            {% else %}
-                                            <span class="text-danger font-weight-bold">Auto-Submitted (Disqualified)</span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-
-            <!-- 4. Client-side Filter Chips & Section Filter -->
-            {% set total_answered = section_stats|sum(attribute='answered') %}
-            {% set total_correct = section_stats|sum(attribute='correct') %}
-            {% set total_questions = section_stats|sum(attribute='total_questions') %}
-            {% set total_unattempted = total_questions - total_answered %}
-            {% set total_wrong = total_answered - total_correct %}
-
-            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3 pt-2 border-top no-print">
-                <div class="filter-chip-group mb-2 mb-md-0">
-                    <button type="button" class="filter-chip active" data-filter="all">
-                        All <span class="badge badge-light ml-1 font-weight-bold">{{ total_questions }}</span>
-                    </button>
-                    <button type="button" class="filter-chip" data-filter="correct">
-                        <i class="fas fa-check text-success mr-1"></i> Correct <span class="badge badge-light ml-1 font-weight-bold">{{ total_correct }}</span>
-                    </button>
-                    <button type="button" class="filter-chip" data-filter="wrong">
-                        <i class="fas fa-times text-danger mr-1"></i> Wrong <span class="badge badge-light ml-1 font-weight-bold">{{ total_wrong }}</span>
-                    </button>
-                    <button type="button" class="filter-chip" data-filter="unattempted">
-                        <i class="fas fa-minus text-muted mr-1"></i> Unattempted <span class="badge badge-light ml-1 font-weight-bold">{{ total_unattempted }}</span>
-                    </button>
-                </div>
-                <div>
-                    <select id="sectionFilter" class="custom-select custom-select-sm" style="font-size: 0.84rem; max-width: 200px;">
-                        <option value="all">All Sections ({{ section_stats|length }})</option>
-                        {% for sec_stat in section_stats %}
-                        <option value="sec-{{ sec_stat.section.id }}">{{ sec_stat.section.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
-
-            <!-- 5. Question Review List: Compact Card Per Question -->
-            <div id="questionsReviewContainer">
-                {% set question_global_index = namespace(val=0) %}
-                {% for sec_stat in section_stats %}
-                {% for item in sec_stat.questions_detail %}
-                {% set question_global_index.val = question_global_index.val + 1 %}
-                {% set q = item.question %}
-                {% set u_choice = item.user_choice %}
-                {% set opt_map = {1: q.option1, 2: q.option2, 3: q.option3, 4: q.option4} %}
-                {% set status_class = 'unattempted' if u_choice is none else ('correct' if item.is_correct else 'wrong') %}
-
-                <div class="question-card" data-status="{{ status_class }}" data-section="sec-{{ sec_stat.section.id }}">
-                    <!-- Card Meta Row -->
-                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
-                        <div class="d-flex align-items-center flex-wrap my-1">
-                            <span class="badge badge-dark mr-2 font-weight-bold" style="font-size: 0.8rem;">Q{{ question_global_index.val }}</span>
-                            <span class="badge badge-light border text-muted mr-2 small">{{ sec_stat.section.name }}</span>
-                            {% if item.marked_for_review %}
-                            <span class="badge badge-warning text-dark mr-2 small" title="Question was marked for review"><i class="fas fa-bookmark mr-1"></i> Review</span>
-                            {% endif %}
-                            <span class="text-muted small"><i class="far fa-clock mr-1"></i> {{ item.time_spent }}s</span>
-                        </div>
-                        <div class="my-1">
-                            {% if u_choice is none %}
-                            <span class="badge badge-secondary px-2 py-1"><i class="fas fa-minus mr-1"></i> Unattempted (0 pts)</span>
-                            {% elif item.is_correct %}
-                            <span class="badge badge-success px-2 py-1"><i class="fas fa-check mr-1"></i> Correct (+{{ q.marks }} pt{% if q.marks != 1 %}s{% endif %})</span>
-                            {% else %}
-                            <span class="badge badge-danger px-2 py-1"><i class="fas fa-times mr-1"></i> Incorrect (0 pts)</span>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <!-- Question Text -->
-                    <div class="text-dark font-weight-bold mb-3" style="font-size: 0.95rem; line-height: 1.55;">
-                        {{ q.text }}
-                    </div>
-
-                    <!-- Your Answer vs Correct Answer -->
-                    <div class="row">
-                        <div class="col-12 col-md-6 mb-2 mb-md-0">
-                            <div class="small font-weight-bold text-muted mb-1">Your Response:</div>
-                            {% if u_choice is none %}
-                            <div class="ans-box ans-box-unattempted">
-                                <em>Not Attempted</em>
-                            </div>
-                            {% elif item.is_correct %}
-                            <div class="ans-box ans-box-correct">
-                                <i class="fas fa-check mr-1"></i> Option {{ u_choice }}: {{ opt_map.get(u_choice) or '—' }}
-                            </div>
-                            {% else %}
-                            <div class="ans-box ans-box-wrong">
-                                <i class="fas fa-times mr-1"></i> Option {{ u_choice }}: {{ opt_map.get(u_choice) or '—' }}
-                            </div>
-                            {% endif %}
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="small font-weight-bold text-muted mb-1">Correct Answer:</div>
-                            <div class="ans-box ans-box-correct">
-                                <i class="fas fa-check-circle mr-1"></i> Option {{ q.correct_option }}: {{ opt_map.get(q.correct_option) or '—' }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Explanation Toggle (Collapsed by Default) -->
-                    {% if q.explanation %}
-                    <div class="mt-2 pt-2 border-top">
-                        <button class="btn btn-sm btn-link text-primary p-0 font-weight-bold no-print" type="button" data-toggle="collapse" data-target="#exp-{{ q.id }}" aria-expanded="false" style="font-size: 0.82rem; text-decoration: none;">
-                            <i class="fas fa-lightbulb text-warning mr-1"></i> <span class="exp-toggle-text">Show Explanation</span>
-                        </button>
-                        <div class="collapse mt-2" id="exp-{{ q.id }}">
-                            <div class="p-2 rounded small" style="background: #f8fafc; border-left: 3px solid #3b82f6; color: #334155; line-height: 1.5;">
-                                <strong>Explanation:</strong> {{ q.explanation }}
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-                {% endfor %}
-                {% endfor %}
-
-                <div id="noMatchingQuestions" class="text-center py-5" style="display: none;">
-                    <div class="text-muted mb-2"><i class="fas fa-filter fa-2x"></i></div>
-                    <h6 class="text-muted font-weight-bold">No questions match the selected filters.</h6>
-                </div>
-            </div>
-
-            <!-- Footer Actions -->
-            <div class="text-center mt-4 pt-3 border-top no-print">
-                <a href="{{ url_for('mock.test_list') }}" class="btn btn-outline-primary px-4 py-2 font-weight-bold mr-2">
-                    <i class="fas fa-list mr-1"></i> Back to Placement Mocks
+            <!-- Bottom Global Actions Bar -->
+            <section class="w-full bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4">
+                <a href="{{ url_for('mock.test_list') }}" class="inline-flex items-center gap-2 text-text-secondary hover:text-text-primary font-label-lg text-sm font-semibold transition-colors">
+                    <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+                    Back to Mocks Catalog
                 </a>
-                {% if test.allow_multiple_attempts %}
-                <form action="{{ url_for('mock.start_test', test_id=test.id) }}" method="POST" class="d-inline">
-                    <button type="submit" class="btn btn-primary px-4 py-2 font-weight-bold shadow-sm">
-                        <i class="fas fa-redo mr-1"></i> Retake Assessment
-                    </button>
-                </form>
-                {% endif %}
+                <div class="flex items-center gap-3">
+                    {% if test.allow_multiple_attempts %}
+                    <a href="{{ url_for('mock.instructions', test_id=test.id) }}" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-label-lg text-sm font-bold transition-all shadow-sm">
+                        <span class="material-symbols-outlined text-[18px]">replay</span>
+                        Retake Assessment
+                    </a>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modern Footer -->
+    <footer class="w-full bg-surface-card mt-auto border-t border-border-subtle">
+        <div class="w-full px-6 md:px-8 py-6 flex flex-col md:flex-row items-center justify-between gap-4 max-w-7xl mx-auto">
+            <div class="flex items-center gap-3">
+                <span class="font-headline-sm text-text-primary font-bold">QuizCraft</span>
+                <span class="font-body-sm text-xs text-text-muted">© 2025 National Placement &amp; Engineering Benchmark Platform. All rights reserved.</span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a class="font-body-sm text-xs text-text-secondary hover:text-text-primary transition-colors" href="{{ url_for('terms') }}">Terms of Service</a>
+                <a class="font-body-sm text-xs text-text-secondary hover:text-text-primary transition-colors" href="{{ url_for('privacy') }}">Privacy Policy</a>
             </div>
         </div>
-    </div>
-</div>
+    </footer>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const chips = document.querySelectorAll('.filter-chip');
-    const secSelect = document.getElementById('sectionFilter');
-    const qCards = document.querySelectorAll('.question-card');
-    const noMatchEl = document.getElementById('noMatchingQuestions');
+    <!-- Filter Script -->
+    <script>
+    function filterSolutions(type) {
+        const btnAll = document.getElementById('btn-filter-all');
+        const btnInc = document.getElementById('btn-filter-incorrect');
+        const btnCor = document.getElementById('btn-filter-correct');
+        const cards = document.querySelectorAll('.solution-card');
 
-    let currentStatus = 'all';
-    let currentSection = 'all';
-
-    function applyFilters() {
-        let visibleCount = 0;
-        qCards.forEach(function(card) {
-            const cardStatus = card.getAttribute('data-status');
-            const cardSection = card.getAttribute('data-section');
-
-            const matchStatus = (currentStatus === 'all') || (cardStatus === currentStatus);
-            const matchSection = (currentSection === 'all') || (cardSection === currentSection);
-
-            if (matchStatus && matchSection) {
-                card.style.display = 'block';
-                visibleCount++;
-            } else {
-                card.style.display = 'none';
-            }
+        [btnAll, btnInc, btnCor].forEach(b => {
+            b.className = 'px-4 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all text-text-secondary hover:text-text-primary';
         });
-        if (noMatchEl) {
-            noMatchEl.style.display = (visibleCount === 0) ? 'block' : 'none';
+
+        if (type === 'all') {
+            btnAll.className = 'px-4 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all bg-white text-primary shadow-sm';
+            cards.forEach(c => c.style.display = 'flex');
+        } else if (type === 'incorrect') {
+            btnInc.className = 'px-4 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all bg-white text-primary shadow-sm';
+            cards.forEach(c => {
+                c.style.display = (c.getAttribute('data-status') === 'incorrect' || c.getAttribute('data-status') === 'unanswered') ? 'flex' : 'none';
+            });
+        } else if (type === 'correct') {
+            btnCor.className = 'px-4 py-1.5 rounded-lg font-label-md text-xs font-semibold transition-all bg-white text-primary shadow-sm';
+            cards.forEach(c => {
+                c.style.display = (c.getAttribute('data-status') === 'correct') ? 'flex' : 'none';
+            });
         }
     }
-
-    chips.forEach(function(chip) {
-        chip.addEventListener('click', function() {
-            chips.forEach(function(c) { c.classList.remove('active'); });
-            this.classList.add('active');
-            currentStatus = this.getAttribute('data-filter');
-            applyFilters();
-        });
-    });
-
-    if (secSelect) {
-        secSelect.addEventListener('change', function() {
-            currentSection = this.value;
-            applyFilters();
-        });
-    }
-
-    // Toggle button label between Show Explanation and Hide Explanation
-    if (window.jQuery) {
-        $('.collapse').on('show.bs.collapse', function() {
-            const btn = $('[data-target="#' + this.id + '"]');
-            btn.find('.exp-toggle-text').text('Hide Explanation');
-        }).on('hide.bs.collapse', function() {
-            const btn = $('[data-target="#' + this.id + '"]');
-            btn.find('.exp-toggle-text').text('Show Explanation');
-        });
-    }
-});
-</script>
-{% endblock %}
+    </script>
+</body>
+</html>

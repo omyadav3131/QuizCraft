@@ -1,129 +1,487 @@
-{% extends 'base.html' %}
-{% block title %}Placement Mock Tests - QuizCraft{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Company Placement Mock Tests — QuizCraft</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        @layer base {
+            html, body { margin: 0; padding: 0; }
+            body { overscroll-behavior: none; }
+        }
+        ::-webkit-scrollbar { display: none; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="tailwind-config">
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "secondary": "#006591",
+                    "primary": "#3525cd",
+                    "surface-card": "#FFFFFF",
+                    "on-tertiary": "#ffffff",
+                    "primary-container": "#4f46e5",
+                    "on-primary-container": "#dad7ff",
+                    "exam-not-answered": "#EF4444",
+                    "surface-bright": "#f8f9ff",
+                    "surface": "#f8f9ff",
+                    "surface-tint": "#4d44e3",
+                    "exam-not-visited": "#CBD5E1",
+                    "text-muted": "#94A3B8",
+                    "surface-variant": "#d3e4fe",
+                    "primary-tint": "#EEF2FF",
+                    "secondary-container": "#39b8fd",
+                    "surface-container": "#e5eeff",
+                    "tertiary": "#571ac0",
+                    "text-primary": "#0F172A",
+                    "status-danger": "#EF4444",
+                    "primary-hover": "#4338CA",
+                    "status-warning": "#F59E0B",
+                    "status-success": "#10B981",
+                    "surface-canvas": "#F8FAFC",
+                    "text-secondary": "#475569",
+                    "surface-container-low": "#eff4ff",
+                    "exam-marked-review": "#8B5CF6",
+                    "border-subtle": "#E2E8F0",
+                    "border-strong": "#CBD5E1",
+                    "exam-answered": "#10B981",
+                    "on-primary": "#ffffff",
+                    "surface-container-high": "#dce9ff",
+                    "status-info": "#0EA5E9",
+                    "background": "#f8f9ff"
+                },
+                borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+                fontFamily: {
+                    "headline-lg": ["Plus Jakarta Sans", "sans-serif"],
+                    "headline-xl": ["Plus Jakarta Sans", "sans-serif"],
+                    "code-md": ["JetBrains Mono", "monospace"],
+                    "body-lg": ["Inter", "sans-serif"],
+                    "label-md": ["Inter", "sans-serif"],
+                    "body-sm": ["Inter", "sans-serif"],
+                    "headline-sm": ["Plus Jakarta Sans", "sans-serif"],
+                    "timer-display": ["JetBrains Mono", "monospace"],
+                    "headline-md": ["Plus Jakarta Sans", "sans-serif"],
+                    "body-md": ["Inter", "sans-serif"],
+                    "label-lg": ["Inter", "sans-serif"]
+                }
+            }
+        }
+    };
+    </script>
+</head>
+<body class="bg-surface-canvas font-body-md text-text-primary antialiased min-h-screen flex flex-col">
 
-{% block content %}
-<div class="container py-4 py-md-5" style="max-width: 1200px;">
-    <!-- Page Header Banner -->
-    <div class="text-center mb-4 mb-md-5">
-        <div style="width: 58px; height: 58px; line-height: 58px; border-radius: 50%; background: #e0e7ff; color: #4338ca; font-size: 24px; margin: 0 auto 12px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(67, 56, 202, 0.15);">
-            <i class="fas fa-laptop-code"></i>
-        </div>
-        <h1 class="font-weight-bold text-dark mb-2" style="font-size: clamp(1.6rem, 4vw, 2.2rem);">Placement Mock Tests</h1>
-        <p class="text-muted mx-auto mb-0" style="max-width: 620px; font-size: clamp(0.92rem, 2.5vw, 1.05rem); line-height: 1.6;">
-            Company-pattern mock tests with timed sections, autosave, and strict zero negative marking to simulate real corporate assessments.
-        </p>
-    </div>
-
-    {% if companies %}
-        {% for company, test_list in companies.items() %}
-        <div class="company-mock-group mb-4 mb-md-5">
-            <!-- Company Group Header -->
-            <div class="d-flex align-items-center justify-content-between pb-2 mb-3 border-bottom flex-wrap gap-2">
-                <div class="d-flex align-items-center">
-                    <span class="badge badge-primary px-3 py-1 font-weight-bold mr-2" style="font-size: 0.9rem; border-radius: 6px;">
-                        <i class="fas fa-building mr-1"></i> {{ company }}
+    <!-- Top Sticky Modern Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-surface-card/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div class="h-20 w-full px-6 md:px-8 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-8">
+                <a href="{{ url_for('home') }}" class="flex items-center gap-2 text-decoration-none">
+                    <span class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                        <span class="material-symbols-outlined text-[22px]">psychology</span>
                     </span>
-                    <h2 class="h5 font-weight-bold text-dark mb-0 d-inline">Pattern Assessments</h2>
-                </div>
-                <span class="badge badge-pill badge-light border text-muted px-3 py-1 font-weight-bold small">
-                    {{ test_list|length }} Assessment{% if test_list|length != 1 %}s{% endif %} Available
-                </span>
+                    <span class="font-headline-sm text-text-primary tracking-tight font-bold">QuizCraft</span>
+                </a>
+                <nav class="hidden xl:flex items-center gap-2">
+                    <a href="{{ url_for('mock.test_list') }}" class="bg-primary-tint text-primary font-bold rounded-lg px-4 py-2 transition-colors">
+                        Placement Mocks
+                    </a>
+                    <a href="{{ url_for('quiz.select') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        Practice Quizzes
+                    </a>
+                    <a href="{{ url_for('competition.competition_menu') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        1v1 Battles
+                    </a>
+                    <a href="{{ url_for('quiz.leaderboard') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        Leaderboard
+                    </a>
+                    <a href="{{ url_for('quiz.performance_dashboard') }}" class="text-text-secondary hover:text-text-primary transition-colors font-label-lg px-4 py-2 rounded-lg">
+                        My Analytics
+                    </a>
+                    {% if current_user.is_admin() %}
+                    <a href="{{ url_for('admin.index') }}" class="text-primary hover:text-primary-hover transition-colors font-label-lg px-4 py-2 rounded-lg font-bold">
+                        Admin Hub
+                    </a>
+                    {% endif %}
+                </nav>
             </div>
+            <div class="flex items-center gap-4">
+                <div class="hidden md:flex items-center gap-2 px-3 py-1 bg-surface-bright rounded-full border border-border-subtle">
+                    <span class="material-symbols-outlined text-status-success text-[18px]">verified_user</span>
+                    <span class="font-label-md text-text-secondary">Proctoring Ready</span>
+                    <span class="h-1.5 w-1.5 rounded-full bg-status-success"></span>
+                    <span class="font-label-md text-text-muted">Fullscreen Verified</span>
+                </div>
+                <div class="flex items-center gap-3 pl-2 py-1 pr-4 bg-surface-bright rounded-full border border-border-subtle">
+                    <span class="w-8 h-8 rounded-full bg-primary-tint text-primary flex items-center justify-center font-bold text-sm">
+                        {{ current_user.username[:1].upper() }}
+                    </span>
+                    <div class="flex flex-col text-left">
+                        <span class="font-label-lg text-text-primary leading-tight font-semibold">{{ current_user.username }}</span>
+                        <a href="{{ url_for('auth.logout') }}" class="font-label-md text-text-muted hover:text-status-danger text-xs leading-tight transition-colors">Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
 
-            <!-- Test Cards Grid -->
-            <div class="row">
-                {% for test in test_list %}
-                {% set att = attempts_by_test.get(test.id) %}
-                <div class="col-12 col-md-6 col-lg-4 mb-3 mb-md-4">
-                    <div class="card h-100 shadow-sm border-0 mock-catalog-card" style="border-radius: 12px; transition: transform 0.2s ease, box-shadow 0.2s ease; border: 1px solid #e2e8f0 !important;">
-                        <div class="card-body p-3 p-md-4 d-flex flex-column">
-                            <!-- Top Chips: Company Chip & Attempt State -->
-                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
-                                <span class="badge badge-light border text-primary font-weight-bold px-2 py-1" style="font-size: 0.78rem;">
-                                    <i class="fas fa-tag mr-1"></i> {{ test.company_name }}
+    <!-- Main Content Canvas -->
+    <main class="w-full pt-20 flex-1 bg-surface-canvas">
+        <div class="flex flex-col w-full">
+
+            <!-- Calculate User Aggregates for KPI summary -->
+            {% set total_tests_count = namespace(value=0) %}
+            {% set completed_attempts_count = namespace(value=0) %}
+            {% set total_score_earned = namespace(value=0) %}
+            {% set total_score_max = namespace(value=0) %}
+
+            {% for comp, t_list in companies.items() %}
+                {% set total_tests_count.value = total_tests_count.value + (t_list|length) %}
+                {% for t in t_list %}
+                    {% set a = attempts_by_test.get(t.id) %}
+                    {% if a and a.status in ('completed', 'timed_out', 'disqualified') %}
+                        {% set completed_attempts_count.value = completed_attempts_count.value + 1 %}
+                        {% set total_score_earned.value = total_score_earned.value + (a.score or 0) %}
+                        {% set total_score_max.value = total_score_max.value + (a.total_marks or 1) %}
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+
+            {% set avg_score_pct = ((total_score_earned.value / total_score_max.value) * 100)|round(1) if total_score_max.value > 0 else 0.0 %}
+            {% set completion_pct = ((completed_attempts_count.value / total_tests_count.value) * 100)|round(1) if total_tests_count.value > 0 else 0.0 %}
+
+            <section class="w-full px-6 md:px-8 py-8 flex flex-col gap-6 max-w-7xl mx-auto">
+                <!-- Header Title & Subtitle -->
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+                    <div class="flex flex-col gap-1 max-w-3xl">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-primary-tint text-primary font-label-md uppercase tracking-wider text-xs font-semibold">
+                                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                                2025 Placement Season Edition
+                            </span>
+                            <span class="font-label-md text-text-muted text-xs">• High-Stakes Proctored Hub</span>
+                        </div>
+                        <h1 class="font-headline-xl text-3xl md:text-4xl text-text-primary tracking-tight font-bold">
+                            Company Placement Mock Tests
+                        </h1>
+                        <p class="font-body-lg text-text-secondary leading-relaxed text-base">
+                            Simulate real campus recruitment online assessments with strict pattern timing, randomized question banks, and anti-cheat tracking calibrated to official corporate hiring bars.
+                        </p>
+                    </div>
+                    <!-- Quick Session Controls -->
+                    <div class="flex items-center gap-3 self-start lg:self-end">
+                        <div class="flex items-center gap-2 px-4 py-2 bg-surface-card rounded-xl shadow-sm text-text-secondary border border-border-subtle">
+                            <span class="material-symbols-outlined text-[20px] text-status-success">speed</span>
+                            <span class="font-label-md text-sm font-medium">Fullscreen & Focus Guard Certified</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live KPI Summary Bar -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+                    <!-- Metric 1: Avg Mock Score -->
+                    <div class="relative overflow-hidden bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex items-center justify-between">
+                        <div class="flex flex-col gap-1 relative z-10">
+                            <div class="flex items-center gap-1">
+                                <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Avg Mock Score</span>
+                                <span class="material-symbols-outlined text-[16px] text-text-muted cursor-help" title="Calculated from your submitted proctored tests">help_outline</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="font-timer-display text-2xl font-bold text-text-primary">{{ avg_score_pct }}%</span>
+                                <span class="font-label-md text-xs text-status-success font-semibold flex items-center">
+                                    <span class="material-symbols-outlined text-[14px]">trending_up</span> Active
                                 </span>
-                                <div>
-                                    {% if att and att.status == 'in_progress' %}
-                                    <span class="badge badge-warning text-dark font-weight-bold px-2 py-1" style="font-size: 0.76rem;">
-                                        <i class="fas fa-spinner fa-spin mr-1"></i> In Progress
+                            </div>
+                            <span class="font-body-sm text-xs text-text-secondary">Across completed national mock runs</span>
+                        </div>
+                        <!-- Decorative Donut Chart -->
+                        <div class="relative w-16 h-16 flex items-center justify-center shrink-0">
+                            <svg class="w-16 h-16 transform -rotate-90" viewBox="0 0 36 36">
+                                <path class="text-surface-container" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"></path>
+                                <path class="text-primary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="{{ avg_score_pct }}, 100" stroke-linecap="round" stroke-width="3.5"></path>
+                            </svg>
+                            <span class="absolute font-code-md text-[11px] font-bold text-text-primary">{{ avg_score_pct|round|int }}%</span>
+                        </div>
+                    </div>
+
+                    <!-- Metric 2: Tests Attempted -->
+                    <div class="relative overflow-hidden bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex items-center justify-between">
+                        <div class="flex flex-col gap-1 relative z-10 w-full">
+                            <div class="flex items-center justify-between">
+                                <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Tests Attempted</span>
+                                <span class="font-code-md text-sm text-primary font-bold">{{ completed_attempts_count.value }} / {{ total_tests_count.value }}</span>
+                            </div>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span class="font-headline-md text-xl font-bold text-text-primary">{{ completion_pct }}% Complete</span>
+                            </div>
+                            <!-- Progress bar -->
+                            <div class="w-full bg-surface-container h-2 rounded-full mt-2 overflow-hidden">
+                                <div class="bg-primary h-full rounded-full transition-all duration-500" style="width: {{ completion_pct }}%;"></div>
+                            </div>
+                            <div class="flex justify-between items-center text-text-secondary font-body-sm text-xs mt-1">
+                                <span>{{ total_tests_count.value - completed_attempts_count.value }} Mocks remaining</span>
+                                <span>Target: 100% Day 1 Ready</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metric 3: Campus Readiness Index -->
+                    <div class="relative overflow-hidden bg-surface-card rounded-xl p-5 shadow-sm border border-border-subtle flex items-center justify-between">
+                        <div class="flex flex-col gap-1 relative z-10">
+                            <div class="flex items-center gap-2">
+                                <span class="font-label-md text-xs text-text-muted uppercase tracking-wider font-semibold">Campus Readiness Index</span>
+                                <span class="px-2 py-0.5 rounded bg-surface-container text-text-secondary font-code-md text-[11px] font-semibold">Verified</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="font-timer-display text-2xl font-bold text-text-primary">
+                                    {% if avg_score_pct >= 80 %}Tier-1{% elif avg_score_pct >= 60 %}Tier-2{% else %}Standard{% endif %}
+                                </span>
+                                <span class="font-headline-sm text-sm text-text-secondary font-medium">Cohort</span>
+                            </div>
+                            <span class="font-body-sm text-xs text-text-secondary">Eligible for technical campus shortlists</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-primary-tint flex items-center justify-center shrink-0 text-primary">
+                            <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter & Search Section -->
+                <div class="flex flex-col gap-4 bg-surface-card p-4 rounded-xl shadow-sm border border-border-subtle">
+                    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                        <!-- Search Input -->
+                        <div class="relative flex-1">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[20px]">search</span>
+                            <input class="w-full bg-surface pl-10 pr-4 py-2.5 rounded-lg font-body-md text-text-primary placeholder:text-text-muted focus:outline-none focus:bg-surface-container-low transition-colors border border-border-subtle" id="testSearchInput" oninput="handleSearchOrDiff()" placeholder="Search by mock name, company, topics, or question pattern..." type="text"/>
+                        </div>
+                        <!-- Counter -->
+                        <div class="flex items-center gap-4 shrink-0">
+                            <div class="flex items-center gap-1 font-label-md text-sm text-text-secondary bg-surface px-3 py-2 rounded-lg border border-border-subtle">
+                                <span>Showing</span>
+                                <strong class="text-text-primary font-bold" id="resultsCounter">{{ total_tests_count.value }}</strong>
+                                <span>mock tests</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category Filter Chips -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 pt-1">
+                        <button class="category-chip shrink-0 px-4 py-1.5 rounded-full font-label-md text-xs font-semibold transition-all duration-200 bg-primary text-white shadow-sm" data-cat="all" onclick="filterCards('all')" type="button">
+                            All Tests ({{ total_tests_count.value }})
+                        </button>
+                        {% for comp_name, comp_tests in companies.items() %}
+                        <button class="category-chip shrink-0 px-4 py-1.5 rounded-full font-label-md text-xs font-semibold transition-all duration-200 bg-surface text-text-secondary hover:bg-surface-container border border-border-subtle" data-cat="{{ comp_name|lower }}" onclick="filterCards('{{ comp_name|lower }}')" type="button">
+                            {{ comp_name }} ({{ comp_tests|length }})
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Mock Tests Cards Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full" id="mockCardsContainer">
+                    {% for comp_name, comp_tests in companies.items() %}
+                        {% for test in comp_tests %}
+                        {% set att = attempts_by_test.get(test.id) %}
+                        <div class="mock-test-card relative flex flex-col justify-between bg-surface-card rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-300 border border-border-subtle group" data-category="{{ test.company_name|lower }}">
+                            <!-- Top Metadata & Pill Badges -->
+                            <div class="flex flex-col gap-4">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-3 py-1 rounded bg-primary-tint text-primary font-label-md text-xs font-bold tracking-tight">
+                                            {{ test.company_name }}
+                                        </span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 text-status-warning font-label-md text-xs font-semibold border border-amber-200">
+                                            <span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">star</span>
+                                            Official Pattern
+                                        </span>
+                                    </div>
+                                    <!-- Status Pill -->
+                                    <div>
+                                        {% if att and att.status == 'in_progress' %}
+                                        <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-status-warning font-label-md text-xs font-semibold border border-amber-200">
+                                            <span class="w-2 h-2 rounded-full bg-status-warning animate-ping"></span>
+                                            In Progress
+                                        </div>
+                                        {% elif att and att.status in ('completed', 'timed_out', 'disqualified') %}
+                                        <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-status-success font-label-md text-xs font-semibold border border-emerald-200">
+                                            <span class="w-2 h-2 rounded-full bg-status-success"></span>
+                                            Score: {{ att.score }}/{{ att.total_marks }}
+                                        </div>
+                                        {% else %}
+                                        <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface text-text-muted font-label-md text-xs font-medium border border-border-subtle">
+                                            <span class="w-2 h-2 rounded-full bg-border-strong"></span>
+                                            Not Attempted
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Title & Description -->
+                                <div class="flex flex-col gap-1">
+                                    <h2 class="font-headline-md text-xl font-bold text-text-primary group-hover:text-primary transition-colors">
+                                        {{ test.title }}
+                                    </h2>
+                                    <p class="font-body-sm text-sm text-text-secondary line-clamp-2">
+                                        {{ test.description or 'Official corporate placement simulation with timed sections, randomized question sets, and anti-cheat tracking.' }}
+                                    </p>
+                                </div>
+
+                                <!-- Specs Bento Grid -->
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-surface rounded-xl border border-border-subtle">
+                                    <div class="flex flex-col">
+                                        <span class="font-label-md text-xs text-text-muted">Duration</span>
+                                        <span class="font-code-md text-sm text-text-primary font-bold">{{ test.duration_minutes }} mins</span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="font-label-md text-xs text-text-muted">Questions</span>
+                                        <span class="font-code-md text-sm text-text-primary font-bold">{{ test.total_questions_count() }} Qs ({{ test.total_marks() }}M)</span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="font-label-md text-xs text-text-muted">Sections</span>
+                                        <span class="font-code-md text-sm text-text-primary font-bold">{{ test.sections|length }} Sec</span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="font-label-md text-xs text-text-muted">Negative Marks</span>
+                                        <span class="font-code-md text-sm text-text-primary font-bold">0.0 (None)</span>
+                                    </div>
+                                </div>
+
+                                <!-- Section Breakdown Badges -->
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    {% for sec in test.sections %}
+                                    <span class="px-2 py-0.5 rounded bg-surface-container text-text-secondary font-label-md text-[11px] font-medium">
+                                        {{ sec.name }}
                                     </span>
-                                    {% elif att and att.status in ('completed', 'timed_out', 'disqualified') %}
-                                    <span class="badge badge-success font-weight-bold px-2 py-1" style="font-size: 0.76rem;">
-                                        <i class="fas fa-check-circle mr-1"></i> Attempted
-                                    </span>
-                                    {% else %}
-                                    <span class="badge badge-secondary font-weight-bold px-2 py-1" style="font-size: 0.76rem; background-color: #64748b;">
-                                        <i class="far fa-circle mr-1"></i> Not Attempted
-                                    </span>
-                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+
+                                <!-- Integrity Features -->
+                                <div class="flex items-center gap-4 text-text-muted font-body-sm text-xs pt-1 border-t border-border-subtle">
+                                    <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">videocam</span> Proctored</span>
+                                    <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">shuffle</span> Randomized</span>
+                                    <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">cloud_sync</span> Auto-Saving</span>
                                 </div>
                             </div>
 
-                            <!-- Title -->
-                            <h3 class="card-title h6 font-weight-bold text-dark mb-2" style="line-height: 1.4;">
-                                {{ test.title }}
-                            </h3>
-
-                            <!-- Description -->
-                            <p class="card-text text-muted small flex-grow-1 mb-3" style="line-height: 1.5; font-size: 0.88rem;">
-                                {{ test.description or 'Simulated placement pattern with timed aptitude, verbal, and reasoning sections.' }}
-                            </p>
-
-                            <!-- Metadata Metrics Row -->
-                            <div class="bg-light p-2 rounded mb-3 small d-flex justify-content-around text-muted border" style="font-size: 0.82rem;">
-                                <span><i class="far fa-clock text-primary mr-1"></i><strong>{{ test.duration_minutes }}</strong> Mins</span>
-                                <span class="text-muted">|</span>
-                                <span><i class="fas fa-layer-group text-info mr-1"></i><strong>{{ test.sections|length }}</strong> Secs</span>
-                                <span class="text-muted">|</span>
-                                <span><i class="fas fa-question-circle text-success mr-1"></i><strong>{{ test.total_questions_count() }}</strong> Qs</span>
-                            </div>
-
-                            <!-- Action Button -->
-                            <div class="mt-auto">
+                            <!-- Card Footer Actions -->
+                            <div class="pt-4 flex items-center justify-between gap-3 mt-4 border-t border-border-subtle">
                                 {% if att and att.status == 'in_progress' %}
-                                <a href="{{ url_for('mock.instructions', test_id=test.id) }}" class="btn btn-warning btn-block font-weight-bold shadow-sm" style="border-radius: 8px;">
-                                    <i class="fas fa-play mr-1"></i> Resume Test
+                                <a href="{{ url_for('mock.instructions', test_id=test.id) }}" class="w-full py-2.5 px-4 rounded-lg bg-status-warning text-white hover:bg-amber-600 transition-colors font-label-lg text-sm font-bold flex items-center justify-center gap-2 shadow-sm text-decoration-none">
+                                    <span class="material-symbols-outlined text-[18px]">play_circle</span>
+                                    Resume Assessment
                                 </a>
                                 {% elif att and not test.allow_multiple_attempts and att.status in ('completed', 'timed_out', 'disqualified') %}
-                                <a href="{{ url_for('mock.result', attempt_id=att.id) }}" class="btn btn-outline-info btn-block font-weight-bold" style="border-radius: 8px;">
-                                    <i class="fas fa-poll mr-1"></i> View Result ({{ att.score }}/{{ att.total_marks }})
+                                <a href="{{ url_for('mock.result', attempt_id=att.id) }}" class="w-full py-2.5 px-4 rounded-lg bg-surface text-text-primary hover:bg-surface-container transition-colors font-label-lg text-sm text-center font-semibold border border-border-subtle text-decoration-none">
+                                    View Scorecard &amp; Solutions
+                                </a>
+                                {% elif att and test.allow_multiple_attempts and att.status in ('completed', 'timed_out', 'disqualified') %}
+                                <a href="{{ url_for('mock.result', attempt_id=att.id) }}" class="flex-1 py-2.5 px-3 rounded-lg bg-surface text-text-primary hover:bg-surface-container transition-colors font-label-lg text-sm text-center font-semibold border border-border-subtle text-decoration-none">
+                                    Solutions
+                                </a>
+                                <a href="{{ url_for('mock.instructions', test_id=test.id) }}" class="flex-1 py-2.5 px-3 rounded-lg bg-primary-tint text-primary hover:bg-primary-tint/80 transition-colors font-label-lg text-sm text-center font-bold flex items-center justify-center gap-1 text-decoration-none">
+                                    <span class="material-symbols-outlined text-[16px]">replay</span>
+                                    Retake
                                 </a>
                                 {% else %}
-                                <a href="{{ url_for('mock.instructions', test_id=test.id) }}" class="btn btn-primary btn-block font-weight-bold shadow-sm" style="border-radius: 8px; background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);">
-                                    <i class="fas fa-pen-alt mr-1"></i> Start Test
+                                <a href="{{ url_for('mock.instructions', test_id=test.id) }}" class="w-full py-2.5 px-4 rounded-lg bg-primary hover:bg-primary-hover text-white transition-colors font-label-lg text-sm font-bold flex items-center justify-center gap-2 shadow-sm text-decoration-none">
+                                    <span class="material-symbols-outlined text-[18px]">assignment_turned_in</span>
+                                    Start Proctored Test
                                 </a>
                                 {% endif %}
                             </div>
                         </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="col-span-2 bg-surface-card rounded-xl p-12 text-center border border-border-subtle">
+                            <span class="material-symbols-outlined text-4xl text-text-muted mb-2">event_busy</span>
+                            <h3 class="font-headline-md text-lg font-bold text-text-primary">No Active Mock Tests Available</h3>
+                            <p class="text-text-muted text-sm mt-1">Check back soon as recruitment placement tests are published regularly.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Proctored Environment Notice & Preparation Tips -->
+                <div class="w-full bg-surface-card rounded-xl p-6 shadow-sm border border-border-subtle flex flex-col md:flex-row items-start md:items-center justify-between gap-6" id="rules-guide">
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-primary-tint text-primary flex items-center justify-center shrink-0">
+                            <span class="material-symbols-outlined text-[26px]">gavel</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <h3 class="font-headline-sm text-base font-bold text-text-primary">National Recruitment Anti-Cheat Protocols Active</h3>
+                            <p class="font-body-md text-sm text-text-secondary max-w-2xl">
+                                All mock environments enforce tab-switch limitations, fullscreen lockouts, and client-side autosave to faithfully emulate proctored TCS iON and campus recruitment portals.
+                            </p>
+                        </div>
                     </div>
                 </div>
-                {% endfor %}
+            </section>
+        </div>
+    </main>
+
+    <!-- Modern Footer -->
+    <footer class="w-full bg-surface-card mt-auto border-t border-border-subtle">
+        <div class="w-full px-6 md:px-8 py-6 flex flex-col md:flex-row items-center justify-between gap-4 max-w-7xl mx-auto">
+            <div class="flex items-center gap-3">
+                <span class="font-headline-sm text-text-primary font-bold">QuizCraft</span>
+                <span class="font-body-sm text-xs text-text-muted">© 2025 National Placement &amp; Engineering Benchmark Platform. All rights reserved.</span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a class="font-body-sm text-xs text-text-secondary hover:text-text-primary transition-colors" href="{{ url_for('terms') }}">Terms of Service</a>
+                <a class="font-body-sm text-xs text-text-secondary hover:text-text-primary transition-colors" href="{{ url_for('privacy') }}">Privacy Policy</a>
             </div>
         </div>
-        {% endfor %}
-    {% else %}
-    <!-- Empty State When No Active Tests -->
-    <div class="card shadow-sm border-0 text-center p-4 p-md-5 mx-auto" style="border-radius: 12px; max-width: 580px; border: 1px solid #e2e8f0 !important;">
-        <div style="width: 70px; height: 70px; line-height: 70px; border-radius: 50%; background: #f1f5f9; color: #94a3b8; font-size: 32px; margin: 0 auto 16px;">
-            <i class="fas fa-hourglass-half"></i>
-        </div>
-        <h2 class="h5 text-dark font-weight-bold mb-2">No Active Placement Mocks</h2>
-        <p class="text-muted mb-4 small" style="line-height: 1.6;">
-            Placement mock tests are currently being prepared or scheduled. Check back soon for updated corporate drive patterns, or practice with our daily quiz bank!
-        </p>
-        <div>
-            <a href="{{ url_for('quiz.select') }}" class="btn btn-primary px-4 py-2 font-weight-bold shadow-sm" style="border-radius: 8px;">
-                <i class="fas fa-play-circle mr-1"></i> Explore Daily Quizzes
-            </a>
-        </div>
-    </div>
-    {% endif %}
-</div>
+    </footer>
 
-<style>
-.mock-catalog-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
-}
-</style>
-{% endblock %}
+    <!-- Interactive Client-side Search & Category Filter Script -->
+    <script>
+    function filterCards(category) {
+        const cards = document.querySelectorAll('.mock-test-card');
+        const buttons = document.querySelectorAll('.category-chip');
+        
+        buttons.forEach(btn => {
+            if (btn.getAttribute('data-cat') === category) {
+                btn.classList.add('bg-primary', 'text-white', 'shadow-sm');
+                btn.classList.remove('bg-surface', 'text-text-secondary');
+            } else {
+                btn.classList.remove('bg-primary', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-surface', 'text-text-secondary');
+            }
+        });
+
+        const searchVal = document.getElementById('testSearchInput').value.toLowerCase().trim();
+
+        cards.forEach(card => {
+            const cardCat = card.getAttribute('data-category');
+            const cardText = card.innerText.toLowerCase();
+
+            const matchCat = (category === 'all' || cardCat === category);
+            const matchSearch = (!searchVal || cardText.includes(searchVal));
+
+            if (matchCat && matchSearch) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+        updateCounter();
+    }
+
+    function handleSearchOrDiff() {
+        const activeBtn = document.querySelector('.category-chip.bg-primary');
+        const currentCat = activeBtn ? activeBtn.getAttribute('data-cat') : 'all';
+        filterCards(currentCat);
+    }
+
+    function updateCounter() {
+        const visible = Array.from(document.querySelectorAll('.mock-test-card')).filter(c => c.style.display !== 'none').length;
+        const countEl = document.getElementById('resultsCounter');
+        if (countEl) countEl.innerText = visible;
+    }
+    </script>
+</body>
+</html>

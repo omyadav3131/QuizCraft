@@ -1,301 +1,596 @@
+<!-- FILE: app\templates\admin\mock_tests.html -->
+<!-- PURPOSE: Admin Placement Mock Tests Management styled to match Quiz Master admin dashboard & competitions. -->
+
 {% extends 'base.html' %}
 
 {% block content %}
+<style>
+  .mock-kpi-card {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 1.25rem 1.4rem;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    border-top: 4px solid #0d6efd;
+    height: 100%;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .mock-kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(13, 110, 253, 0.12);
+  }
+  .mock-kpi-card.is-clickable {
+    cursor: pointer;
+  }
+  .mock-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    margin-bottom: 0.35rem;
+  }
+  .mock-kpi-count {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0d6efd;
+    line-height: 1.15;
+  }
+  .mock-kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #0d6efd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+  .mock-company-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #0d6efd;
+    border: 1px solid #bfdbfe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .mock-action-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+  }
+  /* Sliding Attempt Reset Drawer */
+  .reset-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.35);
+    z-index: 1040;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .reset-drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .reset-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 460px;
+    background: #ffffff;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, 0.15);
+    z-index: 1050;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.25s ease-in-out, visibility 0.25s ease-in-out;
+    display: flex;
+    flex-direction: column;
+  }
+  .reset-drawer.open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+</style>
+
 <div class="container-fluid px-3 px-md-4 py-4 w-100">
-    <!-- Page Header & Breadcrumbs -->
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap">
+  <!-- Breadcrumbs & Page Header (Matched to /admin/competitions) -->
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+    <div>
+      <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="breadcrumb bg-transparent p-0 m-0 small font-weight-semibold">
+          <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}" class="text-primary">Admin</a></li>
+          <li class="breadcrumb-item active text-muted" aria-current="page">Placement Mocks</li>
+        </ol>
+      </nav>
+      <h1 class="h3 font-weight-bold text-dark mb-1">
+        <i class="fas fa-laptop-code text-primary mr-2"></i> Placement Mock Tests Management
+      </h1>
+      <p class="text-muted mb-0">
+        Create, configure multi-section rules, publish placement exam simulations, and oversee student submissions.
+      </p>
+    </div>
+    <div class="mt-3 mt-md-0 d-flex flex-wrap align-items-center" style="gap: 8px;">
+      <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left mr-1"></i> Back to Dashboard
+      </a>
+      <a href="{{ url_for('admin.mock_test_new') }}" class="btn btn-primary font-weight-semibold shadow-sm">
+        <i class="fas fa-plus-circle mr-1"></i> Create Mock Test
+      </a>
+    </div>
+  </div>
+
+  <!-- System Status Indicator Strip (Moved cleanly into page content) -->
+  <div class="d-flex flex-wrap align-items-center mb-4" style="gap: 8px;">
+    <span class="badge badge-light border px-3 py-2 text-secondary font-weight-semibold">
+      <i class="fas fa-shield-alt text-success mr-1"></i> Proctoring Ready
+    </span>
+    <span class="badge badge-light border px-3 py-2 text-secondary font-weight-semibold">
+      <i class="fas fa-layer-group text-primary mr-1"></i> Multi-Section Engine
+    </span>
+  </div>
+
+  <!-- Precomputed Statistics -->
+  {% set ns = namespace(total_attempts=0, active_tests=0, total_qs=0) %}
+  {% for t in tests %}
+    {% set ns.total_attempts = ns.total_attempts + (t.attempts|length if t.attempts else 0) %}
+    {% if t.is_active %}{% set ns.active_tests = ns.active_tests + 1 %}{% endif %}
+    {% set ns.total_qs = ns.total_qs + t.total_questions_count() %}
+  {% endfor %}
+
+  <!-- 4 Summary Stat Cards (Matched to /admin/ dashboard style) -->
+  <div class="row mb-4">
+    <!-- Card 1: Total Mock Tests -->
+    <div class="col-12 col-sm-6 col-lg-3 mb-3 mb-lg-0">
+      <div class="mock-kpi-card d-flex align-items-center justify-content-between">
         <div>
-            <nav aria-label="breadcrumb" class="mb-2">
-                <ol class="breadcrumb bg-transparent p-0 m-0 small font-weight-semibold">
-                    <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}" class="text-primary">Admin</a></li>
-                    <li class="breadcrumb-item active text-muted" aria-current="page">Placement Mocks</li>
-                </ol>
-            </nav>
-            <h1 class="h3 font-weight-bold text-dark mb-1">
-                <i class="fas fa-laptop-code text-primary mr-2"></i> Placement Mock Tests
-            </h1>
-            <p class="text-muted mb-0">Create and manage multi-section company placement mocks (e.g. TCS NQT, Infosys, Wipro).</p>
+          <div class="mock-kpi-label">Total Mock Tests</div>
+          <div class="d-flex align-items-baseline" style="gap: 8px;">
+            <span class="mock-kpi-count">{{ tests|length }}</span>
+            <span class="badge badge-success px-2 py-1">
+              <i class="fas fa-check-circle mr-1"></i> Ready
+            </span>
+          </div>
         </div>
-        <div class="mt-3 mt-md-0 d-flex flex-wrap gap-2">
-            <a href="{{ url_for('admin.mock_test_new') }}" class="btn btn-primary font-weight-semibold shadow-sm">
-                <i class="fas fa-plus mr-1"></i> Create Mock Test
-            </a>
-            <a href="{{ url_for('admin.index') }}" class="btn btn-outline-secondary ml-md-2">
-                <i class="fas fa-arrow-left mr-1"></i> Admin Panel
-            </a>
+        <div class="mock-kpi-icon">
+          <i class="fas fa-clipboard-list"></i>
         </div>
+      </div>
     </div>
 
-    {% if tests %}
-    <!-- Quick Search Filter -->
-    <div class="card shadow-sm border-0 mb-4 w-100" style="border-radius: 10px;">
-        <div class="card-body p-3">
-            <div class="row align-items-center">
-                <div class="col-md-7 col-lg-8 mb-2 mb-md-0">
-                    <div class="input-group">
-                        <div class="input-group-prepend">
-                            <span class="input-group-text bg-white border-right-0 text-muted"><i class="fas fa-search"></i></span>
-                        </div>
-                        <input type="text" id="mockSearchInput" class="form-control border-left-0" placeholder="Filter by company, test title, or status...">
+    <!-- Card 2: Active & Published -->
+    <div class="col-12 col-sm-6 col-lg-3 mb-3 mb-lg-0">
+      <div class="mock-kpi-card d-flex align-items-center justify-content-between">
+        <div>
+          <div class="mock-kpi-label">Active &amp; Published</div>
+          <div class="d-flex align-items-baseline" style="gap: 8px;">
+            <span class="mock-kpi-count">{{ ns.active_tests }}</span>
+            <span class="badge badge-success px-2 py-1">
+              <i class="fas fa-broadcast-tower mr-1"></i> Live Now
+            </span>
+          </div>
+        </div>
+        <div class="mock-kpi-icon">
+          <i class="fas fa-check-double"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Completed Attempts -->
+    <div class="col-12 col-sm-6 col-lg-3 mb-3 mb-sm-0">
+      <div class="mock-kpi-card d-flex align-items-center justify-content-between">
+        <div>
+          <div class="mock-kpi-label">Completed Attempts</div>
+          <div class="d-flex align-items-baseline" style="gap: 8px;">
+            <span class="mock-kpi-count">{{ ns.total_attempts }}</span>
+            <span class="badge badge-light border text-muted px-2 py-1">Submissions</span>
+          </div>
+        </div>
+        <div class="mock-kpi-icon" style="background: #ecfdf5; color: #10b981;">
+          <i class="fas fa-user-check"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 4: Audit & Resets (Clickable Drawer Trigger) -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="mock-kpi-card is-clickable d-flex align-items-center justify-content-between" id="openResetDrawerKpi" title="Click to open Attempt Reset &amp; Audit drawer">
+        <div>
+          <div class="mock-kpi-label">Audit &amp; Resets</div>
+          <div class="d-flex align-items-baseline" style="gap: 8px;">
+            <span class="mock-kpi-count">{{ ns.total_qs }}</span>
+            <span class="badge badge-warning text-dark px-2 py-1">Total Questions</span>
+          </div>
+        </div>
+        <div class="mock-kpi-icon" style="background: #fffbeb; color: #d97706;">
+          <i class="fas fa-undo-alt"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Search Toolbar (Matched to /admin/competitions filter card) -->
+  <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+    <div class="card-body p-3 p-md-4">
+      <div class="row align-items-end">
+        <div class="col-12 col-lg-6 mb-3 mb-lg-0">
+          <label for="tableSearchInput" class="font-weight-bold text-muted small mb-1">Quick Search:</label>
+          <div class="input-group">
+            <div class="input-group-prepend">
+              <span class="input-group-text bg-white border-right-0 text-muted">
+                <i class="fas fa-search"></i>
+              </span>
+            </div>
+            <input type="text" id="tableSearchInput" class="form-control border-left-0" placeholder="Filter by company, test title, or status...">
+            <div class="input-group-append d-none d-sm-flex">
+              <span class="input-group-text bg-light text-secondary small" id="activeCounterBadge">
+                Showing <strong class="mx-1 text-dark">{{ tests|length }}</strong> of {{ tests|length }} tests
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6 col-sm-5 col-lg-2 mb-2 mb-sm-0">
+          <label for="companyFilter" class="font-weight-bold text-muted small mb-1">Company:</label>
+          <select id="companyFilter" class="form-control" style="height: auto; padding: 0.45rem 0.75rem;">
+            <option value="ALL">All Companies</option>
+            {% set comp_set = [] %}
+            {% for t in tests %}
+              {% if t.company_name not in comp_set %}
+                {% set _ = comp_set.append(t.company_name) %}
+                <option value="{{ t.company_name }}">{{ t.company_name }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-6 col-sm-5 col-lg-3 mb-2 mb-sm-0">
+          <label for="statusFilter" class="font-weight-bold text-muted small mb-1">Status:</label>
+          <select id="statusFilter" class="form-control" style="height: auto; padding: 0.45rem 0.75rem;">
+            <option value="ALL">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Draft">Draft</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-sm-2 col-lg-1 text-right">
+          <button type="button" id="clearFiltersBtn" class="btn btn-outline-secondary btn-block" title="Reset Filters">
+            <i class="fas fa-filter"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Desktop Data Table (>= 992px) -->
+  <div class="d-none d-lg-block">
+    <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; overflow: hidden;">
+      <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+        <h5 class="font-weight-bold mb-0 text-dark">
+          <i class="fas fa-list text-primary mr-2"></i> Placement Mock Tests
+        </h5>
+        <span class="badge badge-light border px-2 py-1 font-weight-normal small">
+          {{ tests|length }} configured
+        </span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="mockTestsTable">
+          <thead class="thead-light">
+            <tr>
+              <th style="width: 26%;">Company &amp; Test Title</th>
+              <th>Sections &amp; Structure</th>
+              <th>Duration</th>
+              <th class="d-none d-xl-table-cell">Anti-Cheat Matrix</th>
+              <th>Attempts</th>
+              <th>Status</th>
+              <th class="text-right" style="min-width: 220px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            {% for test in tests %}
+            <tr data-company="{{ test.company_name }}" data-status="{{ 'Active' if test.is_active else 'Draft' }}">
+              <td class="align-middle">
+                <div class="d-flex align-items-start" style="gap: 10px;">
+                  <div class="mock-company-avatar">
+                    {{ test.company_name[:1].upper() }}
+                  </div>
+                  <div class="min-w-0" style="max-width: 280px;">
+                    <div class="font-weight-bold text-dark text-truncate" title="{{ test.title }}">{{ test.title }}</div>
+                    <div class="text-muted small text-truncate" title="{{ test.description or 'Company recruitment assessment simulation' }}">
+                      {{ test.description or 'Company recruitment assessment simulation' }}
                     </div>
+                  </div>
                 </div>
-                <div class="col-md-5 col-lg-4 text-md-right text-muted small">
-                    <span id="testCounter" class="badge badge-light border px-2 py-1 font-weight-normal" style="font-size: 0.85rem;">
-                        Showing <strong id="visibleCount">{{ tests|length }}</strong> of {{ tests|length }} mock tests
-                    </span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Desktop Table View (>= 992px) -->
-    <div class="d-none d-lg-block w-100">
-        <div class="card shadow-sm border-0 w-100" style="border-radius: 10px; overflow: hidden;">
-            <div class="table-responsive w-100 m-0 p-0" style="background: white;">
-                <table class="table table-hover align-middle mb-0 w-100" id="desktopMockTable" style="table-layout: auto;">
-                    <thead class="thead-light">
-                        <tr>
-                            <th style="width: 14%; min-width: 120px;">Company</th>
-                            <th style="width: 32%;">Title</th>
-                            <th style="width: 10%;">Duration</th>
-                            <th style="width: 11%;">Sections</th>
-                            <th style="width: 13%;">Questions</th>
-                            <th style="width: 9%;">Status</th>
-                            <th style="width: 11%; min-width: 190px;" class="text-right">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for test in tests %}
-                        <tr class="mock-test-row" data-search="{{ (test.company_name ~ ' ' ~ test.title ~ ' ' ~ (test.description or '') ~ ' ' ~ ('Active' if test.is_active else 'Draft'))|lower }}">
-                            <td class="align-middle">
-                                <span class="badge badge-pill badge-primary px-3 py-2 font-weight-bold" style="font-size: 0.82rem;">
-                                    {{ test.company_name }}
-                                </span>
-                            </td>
-                            <td class="align-middle">
-                                <strong class="text-dark d-block text-truncate" style="max-width: 360px;" title="{{ test.title }}">{{ test.title }}</strong>
-                                {% if test.description %}
-                                <div class="text-muted small text-truncate" style="max-width: 360px;" title="{{ test.description }}">
-                                    {{ test.description }}
-                                </div>
-                                {% endif %}
-                            </td>
-                            <td class="align-middle">
-                                <span class="text-muted"><i class="far fa-clock mr-1"></i> {{ test.duration_minutes }}m</span>
-                            </td>
-                            <td class="align-middle">
-                                <span class="badge badge-info px-2 py-1">{{ test.sections|length }} sections</span>
-                            </td>
-                            <td class="align-middle">
-                                <span class="badge badge-secondary px-2 py-1">{{ test.total_questions_count() }} Qs ({{ test.total_marks() }} pts)</span>
-                            </td>
-                            <td class="align-middle">
-                                {% if test.is_active %}
-                                <span class="badge badge-success"><i class="fas fa-check-circle mr-1"></i> Active</span>
-                                {% else %}
-                                <span class="badge badge-secondary"><i class="fas fa-pause-circle mr-1"></i> Draft</span>
-                                {% endif %}
-                            </td>
-                            <td class="align-middle text-right" style="white-space: nowrap;">
-                                <div class="btn-group btn-group-sm" role="group" aria-label="Mock Test Actions">
-                                    <a href="{{ url_for('admin.mock_test_edit', test_id=test.id) }}" class="btn btn-outline-secondary" data-toggle="tooltip" data-placement="top" title="Edit Test Details">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <a href="{{ url_for('admin.mock_sections_manage', test_id=test.id) }}" class="btn btn-outline-primary" data-toggle="tooltip" data-placement="top" title="Manage Sections">
-                                        <i class="fas fa-layer-group"></i>
-                                    </a>
-                                    {% if test.sections and test.sections|length > 0 %}
-                                    <a href="{{ url_for('admin.mock_questions_list', section_id=test.sections[0].id) }}" class="btn btn-outline-info" data-toggle="tooltip" data-placement="top" title="Manage Questions">
-                                        <i class="fas fa-list-ol"></i>
-                                    </a>
-                                    {% else %}
-                                    <a href="{{ url_for('admin.mock_sections_manage', test_id=test.id) }}" class="btn btn-outline-info" data-toggle="tooltip" data-placement="top" title="Add Section First">
-                                        <i class="fas fa-list-ol"></i>
-                                    </a>
-                                    {% endif %}
-                                    <a href="{{ url_for('admin.mock_test_attempts', test_id=test.id) }}" class="btn btn-outline-dark" data-toggle="tooltip" data-placement="top" title="Candidate Attempts">
-                                        <i class="fas fa-users"></i>
-                                    </a>
-                                    <form action="{{ url_for('admin.mock_test_toggle_active', test_id=test.id) }}" method="POST" class="d-inline m-0 p-0">
-                                        <button type="submit" class="btn btn-sm {% if test.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" data-toggle="tooltip" data-placement="top" title="{% if test.is_active %}Deactivate (Draft){% else %}Activate Test{% endif %}" style="border-radius: 0;">
-                                            <i class="fas {% if test.is_active %}fa-pause{% else %}fa-play{% endif %}"></i>
-                                        </button>
-                                    </form>
-                                    <form action="{{ url_for('admin.mock_test_delete', test_id=test.id) }}" method="POST" class="d-inline m-0 p-0" onsubmit="return confirm('Delete mock test {{ test.title }} and all its sections/questions? This cannot be undone.');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" data-toggle="tooltip" data-placement="top" title="Delete Test" style="border-top-left-radius: 0; border-bottom-left-radius: 0;">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <!-- Mobile/Tablet Card View (< 992px) -->
-    <div class="d-block d-lg-none w-100" id="mobileMockCards">
-        {% for test in tests %}
-        <div class="card shadow-sm border-0 mb-3 mock-test-card w-100" data-search="{{ (test.company_name ~ ' ' ~ test.title ~ ' ' ~ (test.description or '') ~ ' ' ~ ('Active' if test.is_active else 'Draft'))|lower }}" style="border-radius: 12px;">
-            <div class="card-header bg-white border-0 pt-3 px-3 pb-0 d-flex justify-content-between align-items-center">
-                <span class="badge badge-pill badge-primary px-3 py-1 font-weight-bold">
-                    {{ test.company_name }}
+              </td>
+              <td class="align-middle">
+                <div class="font-weight-semibold text-dark small">{{ test.sections|length }} sections • {{ test.total_questions_count() }} Qs</div>
+                <div class="text-muted" style="font-size: 0.78rem;">Total {{ test.total_marks() }} Points</div>
+              </td>
+              <td class="align-middle">
+                <span class="badge badge-light border px-2 py-1 text-dark font-weight-semibold">
+                  <i class="far fa-clock text-primary mr-1"></i>{{ test.duration_minutes }} mins
                 </span>
+              </td>
+              <td class="align-middle d-none d-xl-table-cell">
+                <span class="small text-secondary">
+                  <i class="fas fa-shield-alt text-success mr-1"></i>Strict • 3 Flags Max
+                </span>
+              </td>
+              <td class="align-middle">
+                <div class="font-weight-semibold text-dark small">{{ test.attempts|length if test.attempts else 0 }} attempts</div>
+                <div class="progress mt-1" style="height: 5px; width: 84px;">
+                  <div class="progress-bar bg-primary" role="progressbar" style="width: {{ 100 if (test.attempts and test.attempts|length > 0) else 0 }}%;"></div>
+                </div>
+              </td>
+              <td class="align-middle">
                 {% if test.is_active %}
-                <span class="badge badge-success"><i class="fas fa-check-circle mr-1"></i> Active</span>
+                <span class="badge badge-success px-2 py-1">
+                  <i class="fas fa-check-circle mr-1"></i> ACTIVE
+                </span>
                 {% else %}
-                <span class="badge badge-secondary"><i class="fas fa-pause-circle mr-1"></i> Draft</span>
+                <span class="badge badge-secondary px-2 py-1">
+                  <i class="fas fa-pause-circle mr-1"></i> DRAFT
+                </span>
                 {% endif %}
-            </div>
-            <div class="card-body p-3">
-                <h5 class="font-weight-bold text-dark mb-1">{{ test.title }}</h5>
-                {% if test.description %}
-                <p class="text-muted small mb-3">{{ test.description }}</p>
-                {% endif %}
-
-                <div class="row no-gutters text-center py-2 mb-3 bg-light rounded small">
-                    <div class="col-3 border-right">
-                        <div class="text-muted">Duration</div>
-                        <strong class="text-dark">{{ test.duration_minutes }}m</strong>
-                    </div>
-                    <div class="col-3 border-right">
-                        <div class="text-muted">Sections</div>
-                        <strong class="text-dark">{{ test.sections|length }}</strong>
-                    </div>
-                    <div class="col-3 border-right">
-                        <div class="text-muted">Questions</div>
-                        <strong class="text-dark">{{ test.total_questions_count() }}</strong>
-                    </div>
-                    <div class="col-3">
-                        <div class="text-muted">Retakes</div>
-                        <strong class="text-dark">{% if test.allow_multiple_attempts %}Yes{% else %}1 Only{% endif %}</strong>
-                    </div>
+              </td>
+              <td class="align-middle text-right" style="white-space: nowrap;">
+                <div class="d-inline-flex align-items-center justify-content-end" style="gap: 4px;">
+                  <a href="{{ url_for('admin.mock_test_edit', test_id=test.id) }}" class="btn btn-sm btn-outline-primary mock-action-btn" data-toggle="tooltip" title="Edit Test Details">
+                    <i class="fas fa-edit"></i>
+                  </a>
+                  <a href="{{ url_for('admin.mock_sections_manage', test_id=test.id) }}" class="btn btn-sm btn-outline-primary mock-action-btn" data-toggle="tooltip" title="Manage Sections">
+                    <i class="fas fa-layer-group"></i>
+                  </a>
+                  {% if test.sections and test.sections|length > 0 %}
+                  <a href="{{ url_for('admin.mock_questions_list', section_id=test.sections[0].id) }}" class="btn btn-sm btn-outline-info mock-action-btn" data-toggle="tooltip" title="Manage Questions">
+                    <i class="fas fa-list-ol"></i>
+                  </a>
+                  {% else %}
+                  <a href="{{ url_for('admin.mock_sections_manage', test_id=test.id) }}" class="btn btn-sm btn-outline-secondary mock-action-btn" data-toggle="tooltip" title="Add Section First">
+                    <i class="fas fa-list-ol"></i>
+                  </a>
+                  {% endif %}
+                  <a href="{{ url_for('admin.mock_test_attempts', test_id=test.id) }}" class="btn btn-sm btn-outline-dark mock-action-btn" data-toggle="tooltip" title="Candidate Attempts">
+                    <i class="fas fa-users"></i>
+                  </a>
+                  <form action="{{ url_for('admin.mock_test_toggle_active', test_id=test.id) }}" method="POST" class="d-inline m-0 p-0">
+                    <button type="submit" class="btn btn-sm {% if test.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} mock-action-btn" data-toggle="tooltip" title="{{ 'Deactivate (Draft)' if test.is_active else 'Activate Test' }}">
+                      <i class="fas {% if test.is_active %}fa-pause{% else %}fa-play{% endif %}"></i>
+                    </button>
+                  </form>
+                  <form action="{{ url_for('admin.mock_test_delete', test_id=test.id) }}" method="POST" class="d-inline m-0 p-0" onsubmit="return confirm('Delete mock test {{ test.title }} and all its sections/questions? This cannot be undone.');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger mock-action-btn" data-toggle="tooltip" title="Delete Test">
+                      <i class="fas fa-trash-alt"></i>
+                    </button>
+                  </form>
                 </div>
-
-                <div class="row no-gutters">
-                    <div class="col-6 pr-1 mb-2">
-                        <a href="{{ url_for('admin.mock_sections_manage', test_id=test.id) }}" class="btn btn-sm btn-primary btn-block text-nowrap">
-                            <i class="fas fa-layer-group mr-1"></i> Sections
-                        </a>
-                    </div>
-                    <div class="col-6 pl-1 mb-2">
-                        {% if test.sections and test.sections|length > 0 %}
-                        <a href="{{ url_for('admin.mock_questions_list', section_id=test.sections[0].id) }}" class="btn btn-sm btn-outline-info btn-block text-nowrap">
-                            <i class="fas fa-list-ol mr-1"></i> Questions
-                        </a>
-                        {% else %}
-                        <a href="{{ url_for('admin.mock_sections_manage', test_id=test.id) }}" class="btn btn-sm btn-outline-info btn-block text-nowrap">
-                            <i class="fas fa-list-ol mr-1"></i> Questions
-                        </a>
-                        {% endif %}
-                    </div>
-                    <div class="col-6 pr-1 mb-2">
-                        <a href="{{ url_for('admin.mock_test_attempts', test_id=test.id) }}" class="btn btn-sm btn-outline-dark btn-block text-nowrap">
-                            <i class="fas fa-users mr-1"></i> Attempts
-                        </a>
-                    </div>
-                    <div class="col-6 pl-1 mb-2">
-                        <a href="{{ url_for('admin.mock_test_edit', test_id=test.id) }}" class="btn btn-sm btn-outline-secondary btn-block text-nowrap">
-                            <i class="fas fa-edit mr-1"></i> Edit
-                        </a>
-                    </div>
-                    <div class="col-8 pr-1">
-                        <form action="{{ url_for('admin.mock_test_toggle_active', test_id=test.id) }}" method="POST">
-                            <button type="submit" class="btn btn-sm {% if test.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} btn-block text-nowrap">
-                                {% if test.is_active %}
-                                <i class="fas fa-pause mr-1"></i> Draft
-                                {% else %}
-                                <i class="fas fa-play mr-1"></i> Activate
-                                {% endif %}
-                            </button>
-                        </form>
-                    </div>
-                    <div class="col-4 pl-1">
-                        <form action="{{ url_for('admin.mock_test_delete', test_id=test.id) }}" method="POST" onsubmit="return confirm('Delete mock test {{ test.title }} and all its questions?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger btn-block text-nowrap" title="Delete">
-                                <i class="fas fa-trash-alt"></i> Delete
-                            </button>
-                        </form>
-                    </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-5 text-muted">
+                <div style="font-size: 2.5rem; color: #94a3b8;" class="mb-2">
+                  <i class="fas fa-laptop-code"></i>
                 </div>
-            </div>
-        </div>
-        {% endfor %}
+                <h5 class="text-dark font-weight-bold">No Mock Tests Configured Yet</h5>
+                <p class="mb-0">Get started by creating your first company placement mock test above.</p>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
+  </div>
 
-    <!-- Empty search result alert -->
-    <div id="noSearchMatchAlert" class="card shadow-sm border-0 text-center p-5 d-none w-100" style="border-radius: 12px;">
-        <div style="font-size: 2.5rem; color: #94a3b8; margin-bottom: 12px;">
-            <i class="fas fa-search"></i>
+  <!-- Mobile & Tablet Card Layout (< 992px) -->
+  <div class="d-block d-lg-none" id="mobileCardsContainer">
+    {% for test in tests %}
+    <div class="card shadow-sm border-0 mb-3 mobile-mock-card" data-company="{{ test.company_name }}" data-status="{{ 'Active' if test.is_active else 'Draft' }}" style="border-radius: 12px;">
+      <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge badge-primary px-2 py-1 font-weight-bold">{{ test.company_name }}</span>
+          {% if test.is_active %}
+          <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i> ACTIVE</span>
+          {% else %}
+          <span class="badge badge-secondary px-2 py-1"><i class="fas fa-pause-circle mr-1"></i> DRAFT</span>
+          {% endif %}
         </div>
-        <h5 class="text-dark font-weight-bold">No Matching Mock Tests</h5>
-        <p class="text-muted mb-0">Try adjusting your search keywords to find what you're looking for.</p>
-    </div>
-
-    {% else %}
-    <!-- Empty State (No Mock Tests Created Yet) -->
-    <div class="card shadow-sm border-0 text-center p-5 w-100" style="border-radius: 12px;">
-        <div style="font-size: 3rem; color: #94a3b8; margin-bottom: 16px;">
-            <i class="fas fa-clipboard-list"></i>
+        <h6 class="font-weight-bold text-dark mb-1">{{ test.title }}</h6>
+        {% if test.description %}
+        <p class="text-muted small mb-2">{{ test.description }}</p>
+        {% endif %}
+        <div class="row text-center border-top border-bottom py-2 my-2 no-gutters">
+          <div class="col-4">
+            <div class="small text-muted">Duration</div>
+            <div class="font-weight-bold text-dark">{{ test.duration_minutes }}m</div>
+          </div>
+          <div class="col-4">
+            <div class="small text-muted">Sections</div>
+            <div class="font-weight-bold text-dark">{{ test.sections|length }}</div>
+          </div>
+          <div class="col-4">
+            <div class="small text-muted">Questions</div>
+            <div class="font-weight-bold text-dark">{{ test.total_questions_count() }}</div>
+          </div>
         </div>
-        <h4 class="text-dark font-weight-bold">No Placement Mock Tests Created Yet</h4>
-        <p class="text-muted mb-4">Start by creating your first company mock test (e.g. TCS NQT Style Mock, Infosys Assessment).</p>
-        <div>
-            <a href="{{ url_for('admin.mock_test_new') }}" class="btn btn-primary px-4 py-2">
-                <i class="fas fa-plus mr-1"></i> Create First Mock Test
+        <div class="d-flex flex-wrap justify-content-between align-items-center pt-1" style="gap: 8px;">
+          <span class="small text-muted">{{ test.attempts|length if test.attempts else 0 }} attempts</span>
+          <div class="d-inline-flex flex-wrap align-items-center" style="gap: 4px;">
+            <a href="{{ url_for('admin.mock_test_edit', test_id=test.id) }}" class="btn btn-sm btn-outline-primary mock-action-btn" title="Edit">
+              <i class="fas fa-edit"></i>
             </a>
+            <a href="{{ url_for('admin.mock_sections_manage', test_id=test.id) }}" class="btn btn-sm btn-outline-primary mock-action-btn" title="Sections">
+              <i class="fas fa-layer-group"></i>
+            </a>
+            {% if test.sections and test.sections|length > 0 %}
+            <a href="{{ url_for('admin.mock_questions_list', section_id=test.sections[0].id) }}" class="btn btn-sm btn-outline-info mock-action-btn" title="Questions">
+              <i class="fas fa-list-ol"></i>
+            </a>
+            {% endif %}
+            <a href="{{ url_for('admin.mock_test_attempts', test_id=test.id) }}" class="btn btn-sm btn-outline-dark mock-action-btn" title="Attempts">
+              <i class="fas fa-users"></i>
+            </a>
+            <form action="{{ url_for('admin.mock_test_toggle_active', test_id=test.id) }}" method="POST" class="d-inline m-0 p-0">
+              <button type="submit" class="btn btn-sm {% if test.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} mock-action-btn" title="Toggle Active">
+                <i class="fas {% if test.is_active %}fa-pause{% else %}fa-play{% endif %}"></i>
+              </button>
+            </form>
+            <form action="{{ url_for('admin.mock_test_delete', test_id=test.id) }}" method="POST" class="d-inline m-0 p-0" onsubmit="return confirm('Delete mock test {{ test.title }}?');">
+              <button type="submit" class="btn btn-sm btn-outline-danger mock-action-btn" title="Delete">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </form>
+          </div>
         </div>
+      </div>
     </div>
-    {% endif %}
+    {% endfor %}
+  </div>
 </div>
 
+<!-- Interactive Candidate Attempt Reset Drawer & Backdrop -->
+<div class="reset-drawer-backdrop" id="resetDrawerBackdrop"></div>
+<aside class="reset-drawer" id="resetDrawer">
+  <div class="p-3 px-4 bg-light border-bottom d-flex align-items-center justify-content-between">
+    <div>
+      <h5 class="font-weight-bold text-dark mb-0">
+        <i class="fas fa-undo-alt text-primary mr-2"></i> Attempt Reset &amp; Audit
+      </h5>
+      <small class="text-muted">Manage Candidate Submissions and Reset Permissions</small>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="closeResetDrawerBtn" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <div class="p-4 flex-grow-1 overflow-auto">
+    <div class="alert alert-info small mb-4">
+      <strong><i class="fas fa-info-circle mr-1"></i> Candidate Proctoring Policy:</strong>
+      Candidates are permitted up to 3 tab switches or fullscreen exits before auto-disqualification. Resets allow students with legitimate hardware or connectivity drops to retake their placement exam.
+    </div>
+
+    <h6 class="font-weight-bold text-muted text-uppercase small mb-3">Quick Actions by Test</h6>
+    {% for test in tests %}
+    <div class="card border mb-2 shadow-none" style="border-radius: 8px;">
+      <div class="card-body p-3 d-flex align-items-center justify-content-between" style="gap: 10px;">
+        <div class="min-w-0">
+          <div class="font-weight-bold text-dark text-truncate">{{ test.title }}</div>
+          <small class="text-muted">{{ test.company_name }} • {{ test.attempts|length if test.attempts else 0 }} Submissions</small>
+        </div>
+        <a href="{{ url_for('admin.mock_test_attempts', test_id=test.id) }}" class="btn btn-sm btn-primary flex-shrink-0">
+          View Attempts
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="p-3 px-4 bg-light border-top d-flex align-items-center justify-content-between">
+    <small class="text-muted">All resets are logged permanently</small>
+    <button type="button" class="btn btn-sm btn-link text-primary font-weight-bold" onclick="closeDrawer()">Close Drawer</button>
+  </div>
+</aside>
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Initialize Bootstrap tooltips
-    if (window.jQuery && jQuery.fn.tooltip) {
-        jQuery('[data-toggle="tooltip"]').tooltip();
-    }
+  const backdrop = document.getElementById('resetDrawerBackdrop');
+  const drawer = document.getElementById('resetDrawer');
+  const openKpiBtn = document.getElementById('openResetDrawerKpi');
+  const closeBtn = document.getElementById('closeResetDrawerBtn');
+  const searchInput = document.getElementById('tableSearchInput');
+  const companyFilter = document.getElementById('companyFilter');
+  const statusFilter = document.getElementById('statusFilter');
+  const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+  const counterBadge = document.getElementById('activeCounterBadge');
+  const tableRows = document.querySelectorAll('#tableBody tr[data-company]');
+  const mobileCards = document.querySelectorAll('.mobile-mock-card');
 
-    const searchInput = document.getElementById('mockSearchInput');
-    if (!searchInput) return;
+  function openDrawer() {
+    backdrop.classList.add('open');
+    drawer.classList.add('open');
+  }
 
-    const desktopRows = document.querySelectorAll('.mock-test-row');
-    const mobileCards = document.querySelectorAll('.mock-test-card');
-    const noMatchAlert = document.getElementById('noSearchMatchAlert');
-    const visibleCountEl = document.getElementById('visibleCount');
+  function closeDrawer() {
+    backdrop.classList.remove('open');
+    drawer.classList.remove('open');
+  }
 
-    searchInput.addEventListener('input', function() {
-        const query = this.value.trim().toLowerCase();
-        let visibleCount = 0;
+  if (openKpiBtn) openKpiBtn.addEventListener('click', openDrawer);
+  if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+  if (backdrop) backdrop.addEventListener('click', closeDrawer);
 
-        desktopRows.forEach(row => {
-            const text = row.getAttribute('data-search') || '';
-            const match = text.includes(query);
-            row.style.display = match ? '' : 'none';
-            if (match) visibleCount++;
-        });
+  function filterTable() {
+    const searchTerm = (searchInput.value || '').toLowerCase().trim();
+    const selectedCompany = companyFilter.value;
+    const selectedStatus = statusFilter.value;
+    let visibleCount = 0;
 
-        mobileCards.forEach(card => {
-            const text = card.getAttribute('data-search') || '';
-            const match = text.includes(query);
-            card.style.display = match ? '' : 'none';
-        });
+    tableRows.forEach(row => {
+      const rowText = row.textContent.toLowerCase();
+      const rowCompany = row.getAttribute('data-company');
+      const rowStatus = row.getAttribute('data-status');
 
-        if (visibleCountEl) {
-            visibleCountEl.textContent = visibleCount;
-        }
+      const matchesSearch = !searchTerm || rowText.includes(searchTerm);
+      const matchesCompany = selectedCompany === 'ALL' || rowCompany === selectedCompany;
+      const matchesStatus = selectedStatus === 'ALL' || rowStatus === selectedStatus;
 
-        if (noMatchAlert) {
-            if (visibleCount === 0 && query.length > 0) {
-                noMatchAlert.classList.remove('d-none');
-            } else {
-                noMatchAlert.classList.add('d-none');
-            }
-        }
+      if (matchesSearch && matchesCompany && matchesStatus) {
+        row.classList.remove('d-none');
+        visibleCount++;
+      } else {
+        row.classList.add('d-none');
+      }
     });
-});
+
+    mobileCards.forEach(card => {
+      const cardText = card.textContent.toLowerCase();
+      const cardCompany = card.getAttribute('data-company');
+      const cardStatus = card.getAttribute('data-status');
+
+      const matchesSearch = !searchTerm || cardText.includes(searchTerm);
+      const matchesCompany = selectedCompany === 'ALL' || cardCompany === selectedCompany;
+      const matchesStatus = selectedStatus === 'ALL' || cardStatus === selectedStatus;
+
+      if (matchesSearch && matchesCompany && matchesStatus) {
+        card.classList.remove('d-none');
+      } else {
+        card.classList.add('d-none');
+      }
+    });
+
+    if (counterBadge) {
+      counterBadge.innerHTML = `Showing <strong class="mx-1 text-dark">${visibleCount}</strong> of ${tableRows.length} tests`;
+    }
+  }
+
+  if (searchInput) searchInput.addEventListener('input', filterTable);
+  if (companyFilter) companyFilter.addEventListener('change', filterTable);
+  if (statusFilter) statusFilter.addEventListener('change', filterTable);
+
+  if (clearFiltersBtn) {
+    clearFiltersBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      companyFilter.value = 'ALL';
+      statusFilter.value = 'ALL';
+      filterTable();
+    });
+  }
+
+  if (typeof $ !== 'undefined' && $.fn.tooltip) {
+    $('[data-toggle="tooltip"]').tooltip();
+  }
 </script>
 {% endblock %}
