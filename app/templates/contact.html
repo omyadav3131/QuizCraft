@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 820px;">
+    <div class="card shadow-sm border-0" style="border-radius: 12px; background: #ffffff; border-top: 4px solid #0d6efd !important;">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div style="width: 56px; height: 56px; line-height: 56px; border-radius: 50%; background: #eff6ff; color: #0d6efd; font-size: 24px; margin: 0 auto 12px;">
+                    <i class="fas fa-envelope-open-text"></i>
+                </div>
+                <h1 style="font-size: 2rem; font-weight: 700; color: #1e293b;">Contact Us</h1>
+                <p class="text-muted" style="font-size: 0.95rem;">
+                    Have questions, feedback, or need help with Placement Mocks or your account? Reach out to us below.
+                </p>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <div class="p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; height: 100%;">
+                        <h6 class="font-weight-bold text-primary mb-2">
+                            <i class="fas fa-envelope mr-2"></i> Direct Email Support
+                        </h6>
+                        <p class="text-muted small mb-2">
+                            For account recovery, data deletion requests, or general inquiries:
+                        </p>
+                        <a href="mailto:omyadav313131@gmail.com" class="font-weight-bold text-primary" style="word-break: break-all;">
+                            omyadav313131@gmail.com
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 rounded" style="background: #f8fafc; border: 1px solid #e2e8f0; height: 100%;">
+                        <h6 class="font-weight-bold text-primary mb-2">
+                            <i class="fas fa-clock mr-2"></i> Support Topics
+                        </h6>
+                        <ul class="text-muted small mb-0 pl-3" style="line-height: 1.7;">
+                            <li>Account verification &amp; login issues</li>
+                            <li>Placement Mock test resets &amp; proctoring</li>
+                            <li>Bug reports &amp; feature suggestions</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('contact') }}">
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label for="contactName" class="font-weight-semibold text-dark small">Your Name</label>
+                        <input type="text" id="contactName" name="name" class="form-control" placeholder="Enter your name"
+                               value="{{ current_user.username if current_user.is_authenticated else '' }}" required>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="contactEmail" class="font-weight-semibold text-dark small">Email Address</label>
+                        <input type="email" id="contactEmail" name="email" class="form-control" placeholder="you@example.com"
+                               value="{{ current_user.email if current_user.is_authenticated and current_user.email else '' }}" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="contactSubject" class="font-weight-semibold text-dark small">Subject</label>
+                    <input type="text" id="contactSubject" name="subject" class="form-control" placeholder="e.g. Mock Test Reset Request / Account Help" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="contactMessage" class="font-weight-semibold text-dark small">Message</label>
+                    <textarea id="contactMessage" name="message" rows="4" class="form-control" placeholder="Describe your question or issue in detail..." required></textarea>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-primary px-5 font-weight-semibold shadow-sm">
+                        <i class="fas fa-paper-plane mr-1"></i> Send Message
+                    </button>
+                </div>
+            </form>
+
+            <hr class="my-4">
+            <div class="text-center">
+                <a href="{{ url_for('home') }}" class="btn btn-outline-primary btn-sm px-4" style="border-radius: 6px; font-weight: 600;">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

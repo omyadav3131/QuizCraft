@@ -66,7 +66,7 @@ def create_app(config_class=Config):
     app.register_blueprint(mock_bp, url_prefix='/mock')
 
     # Public routes
-    from flask import render_template
+    from flask import render_template, request, flash, redirect, url_for
     @app.route('/')
     def home():
         return render_template('home.html')
@@ -78,6 +78,21 @@ def create_app(config_class=Config):
     @app.route('/terms')
     def terms():
         return render_template('terms.html')
+
+    @app.route('/contact', methods=['GET', 'POST'])
+    def contact():
+        if request.method == 'POST':
+            name = (request.form.get('name') or '').strip()
+            email = (request.form.get('email') or '').strip()
+            subject = (request.form.get('subject') or '').strip()
+            message = (request.form.get('message') or '').strip()
+            if not name or not email or not message:
+                flash('Please fill in your name, email, and message.', 'warning')
+                return render_template('contact.html')
+            app.logger.info("Contact form submission from %s <%s> | Subject: %s", name, email, subject)
+            flash('Thank you for contacting QuizCraft! Your message has been received.', 'success')
+            return redirect(url_for('contact'))
+        return render_template('contact.html')
 
     # ── Custom error handlers ──────────────────────
     @app.errorhandler(404)
